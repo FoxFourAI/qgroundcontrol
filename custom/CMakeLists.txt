@@ -82,6 +82,7 @@ qgc_set_qt_resource_alias(
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDCompass.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDRoll.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDHorizon.qml
+        ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/CameraModel.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/ValueHistory.qml
     )
 
@@ -107,6 +108,7 @@ qt_add_qml_module(FoxFourModule
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDCompass.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDRoll.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDHorizon.qml
+        ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/CameraModel.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/ValueHistory.qml
     NO_PLUGIN
     SOURCES
@@ -167,6 +169,8 @@ set(CUSTOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/plugins/Plugin.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/StatusHandler/StatusHandler.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/StatusHandler/StatusHandler.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/FtpComponentManager/FtpComponentManager.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/FtpComponentManager/FtpComponentManager.cpp
     CACHE INTERNAL "adding custom sources" FORCE
 )
 
@@ -175,6 +179,8 @@ if(${QGC_ENABLE_GST_VIDEOSTREAMING})
         ${CUSTOM_SOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/src/VideoReceiver/FoxFourGstVideoReceiver.h
         ${CMAKE_CURRENT_SOURCE_DIR}/src/VideoReceiver/FoxFourGstVideoReceiver.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/VideoReceiver/FoxFourSeiParser/FoxFourSeiParser.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/VideoReceiver/FoxFourSeiParser/FoxFourSeiParser.cpp
         CACHE INTERNAL "adding custom gstreamer" FORCE
     )
 endif()
