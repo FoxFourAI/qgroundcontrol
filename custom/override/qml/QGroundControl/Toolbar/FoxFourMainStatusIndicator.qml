@@ -3,6 +3,7 @@ import QtQuick.Layouts
 
 import QGroundControl
 import QGroundControl.Controls
+import QGroundControl.Toolbar
 import FoxFour.Widgets 1.0
 RowLayout {
     id:         control

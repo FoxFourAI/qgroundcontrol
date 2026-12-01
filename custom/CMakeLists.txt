@@ -171,6 +171,10 @@ set(CUSTOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/StatusHandler/StatusHandler.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FtpComponentManager/FtpComponentManager.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FtpComponentManager/FtpComponentManager.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector/MissionTileCollector.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector/MissionTileCollector.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector/MissionTileController.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector/MissionTileController.cpp
     CACHE INTERNAL "adding custom sources" FORCE
 )
 
@@ -199,6 +203,7 @@ set(CUSTOM_INCLUDE_DIRECTORIES
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AutoPilotPlugin
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FirmwarePlugin
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector
     ${CMAKE_CURRENT_SOURCE_DIR}/src/OnboardComputers
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ParameterSetter
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Settings

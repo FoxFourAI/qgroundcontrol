@@ -32,10 +32,10 @@ Item {
 
         StatusButton{
             text: "Attack"
-            visible:   !root._vehicle.guidedMode &&
-                        ((root.currType.name === "Kamikaze" &&
-                        root.currMissn.name.includes("Terminal")) ||
-                         root.currType.name === "Plane")
+            visible:   !!root._vehicle && !root._vehicle.guidedMode &&
+                        ((root.currType?.name === "Kamikaze" &&
+                          (root.currMissn?.name ?? "").includes("Terminal")) ||
+                         root.currType?.name === "Plane")
             statusIndex: 3
             onClicked: {
                 root._vehicle.flightMode = "Guided"

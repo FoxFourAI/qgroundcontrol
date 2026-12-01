@@ -39,7 +39,8 @@ public:
     std::optional<quint64> createTileSet(const QString &name, const QString &mapTypeStr,
                                          double topleftLat, double topleftLon,
                                          double bottomRightLat, double bottomRightLon,
-                                         int minZoom, int maxZoom, const QString &type, quint32 numTiles);
+                                         int minZoom, int maxZoom, const QString &type, quint32 numTiles,
+                                         const QList<QGCTile> &tiles = {});
     bool deleteTileSet(quint64 id);
     bool renameTileSet(quint64 setID, const QString &newName);
     std::optional<quint64> findTileSetID(const QString &name);

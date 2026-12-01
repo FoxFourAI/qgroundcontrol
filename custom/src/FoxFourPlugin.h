@@ -20,6 +20,7 @@
 #endif
 
 #include "MandatoryParameters/MandatoryParameters.h"
+#include "MissionTileCollector/MissionTileController.h"
 #include "ParameterSetter/ParameterSetter.h"
 class Plugin;
 class QQmlApplicationEngine;
@@ -30,6 +31,7 @@ class FoxFourPlugin : public QGCCorePlugin {
     Q_PROPERTY(QString version MEMBER _version)
     Q_PROPERTY(ParameterSetter* parameterSetter READ parameterSetter MEMBER _parameterSetter)
     Q_PROPERTY(MandatoryParameters* mandatoryParameters READ mandatoryParameters MEMBER _mandatoryParameters)
+    Q_PROPERTY(MissionTileController* missionTileController READ missionTileController CONSTANT)
 public:
     explicit FoxFourPlugin(QObject* parent = nullptr);
     ~FoxFourPlugin();
@@ -42,6 +44,7 @@ public:
     VideoReceiver* createVideoReceiver(QObject* parent) override;
 
     ParameterSetter* parameterSetter();
+    MissionTileController* missionTileController() { return _missionTileController; }
 
     QQmlApplicationEngine* createQmlApplicationEngine(QObject* parent) final;
     void paletteOverride(const QString& colorName, QGCPalette::PaletteColorInfo_t& colorInfo) override;
@@ -60,6 +63,7 @@ private:
     class CustomOverrideInterceptor* _selector = nullptr;
     QVariantList _customSettingsList;  // Not to be mixed up with QGCCorePlugin implementation
     MandatoryParameters* _mandatoryParameters = nullptr;
+    MissionTileController* _missionTileController = nullptr;
     QList<Plugin*> _plugins;
     quint64 _latestKlvTimestamp = 0;
     quint64 _latestSeiTimestamp = 0;

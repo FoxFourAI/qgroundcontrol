@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import QGroundControl
 import QGroundControl.Controls
 import QGroundControl.QGCMapEngineManager
+import QGroundControl.AppSettings
 
 /// Offline map tile set management: list, add, import, export, and progress display.
 /// Self-contained component including all dialogs needed for offline map operations.
