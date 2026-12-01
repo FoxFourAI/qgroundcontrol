@@ -2,7 +2,7 @@
 
 #include <QtCore/QList>
 #include <QtPositioning/QGeoCoordinate>
-
+#include <QtPositioning/QGeoRectangle>
 #include "QGCTile.h"
 
 class MissionController;
@@ -14,8 +14,7 @@ class MissionTileCollector
 {
 public:
     struct Options {
-        int    minZoom     = 16;
-        int    maxZoom     = 16;
+        int    zoom = 16;
         double pathBufferM = 150.0;   // half-width of the corridor around the flight path
         double areaBufferM = 50.0;    // extra margin around scan polygons
     };
@@ -27,8 +26,7 @@ public:
     QList<QGCTile> tiles(const Options& opt) const;
 
     bool           isEmpty()     const { return _paths.isEmpty() && _polygons.isEmpty(); }
-    QGeoCoordinate topLeft()     const;   // bounding box, used only for the tile set's display rect
-    QGeoCoordinate bottomRight() const;
+    static QGeoRectangle tileBounds(const QList<QGCTile>& tiles);
 
 private:
     QList<QList<QGeoCoordinate>> _paths;

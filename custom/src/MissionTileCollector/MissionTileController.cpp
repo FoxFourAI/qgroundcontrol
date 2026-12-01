@@ -18,20 +18,11 @@ MissionTileController::MissionTileController(QObject* parent)
 {
 }
 
-void MissionTileController::setMinZoom(int zoom)
+void MissionTileController::setZoom(int zoom)
 {
     zoom = qBound(1, zoom, QGC_MAX_MAP_ZOOM);
-    if (zoom != _options.minZoom) {
-        _options.minZoom = zoom;
-        emit optionsChanged();
-    }
-}
-
-void MissionTileController::setMaxZoom(int zoom)
-{
-    zoom = qBound(1, zoom, QGC_MAX_MAP_ZOOM);
-    if (zoom != _options.maxZoom) {
-        _options.maxZoom = zoom;
+    if (zoom != _options.zoom) {
+        _options.zoom = zoom;
         emit optionsChanged();
     }
 }
@@ -83,16 +74,14 @@ void MissionTileController::calculate(MissionController* missionController)
 
     if (!collector.isEmpty()) {
         MissionTileCollector::Options opt = _options;
-        if (opt.minZoom > opt.maxZoom) {
-            std::swap(opt.minZoom, opt.maxZoom);
-        }
         _tiles = collector.tiles(opt);
-        _topLeft = collector.topLeft();
-        _bottomRight = collector.bottomRight();
+        const QGeoRectangle bounds = MissionTileCollector::tileBounds(_tiles);
+        _topLeft = bounds.topLeft();
+        _bottomRight = bounds.bottomRight();
     }
 
     qCDebug(MissionTileControllerLog) << "Mission tiles:" << _tiles.size() << "map:" << _mapType
-                                      << "zoom:" << _options.minZoom << "-" << _options.maxZoom;
+                                      << "zoom:" << _options.zoom << "-";
     emit tilesChanged();
 }
 
@@ -119,7 +108,7 @@ bool MissionTileController::startDownload(MissionController* missionController, 
     manager->startDownloadTiles(setName, _mapType, _tiles,
                                 _topLeft.longitude(), _topLeft.latitude(),
                                 _bottomRight.longitude(), _bottomRight.latitude(),
-                                qMin(_options.minZoom, _options.maxZoom), qMax(_options.minZoom, _options.maxZoom));
+                                _options.zoom, _options.zoom);
     return true;
 }
 

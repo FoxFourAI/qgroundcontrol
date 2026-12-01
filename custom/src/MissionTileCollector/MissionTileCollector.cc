@@ -126,101 +126,107 @@ QList<QGCTile> MissionTileCollector::tiles(const Options& opt) const
 {
     QList<QGCTile> result;
 
-    for (int z = opt.minZoom; z <= opt.maxZoom; z++) {
-        const int     n = 1 << z;
-        QSet<quint64> marked;
+    const int     n = 1 << opt.zoom;
+    QSet<quint64> marked;
 
-        auto mark = [&](int x, int y) {
-            if (x >= 0 && x < n && y >= 0 && y < n) {
-                marked.insert(packKey(x, y));
-            }
-        };
-
-        // Marks every tile that can be within bufTiles of segment a-b
-        auto markSegment = [&](TilePt a, TilePt b, double bufTiles) {
-            const double reach = bufTiles + kHalfTileDiagonal;
-            const int x0 = int(std::floor(std::min(a.x, b.x) - reach));
-            const int x1 = int(std::floor(std::max(a.x, b.x) + reach));
-            const int y0 = int(std::floor(std::min(a.y, b.y) - reach));
-            const int y1 = int(std::floor(std::max(a.y, b.y) + reach));
-            for (int x = x0; x <= x1; x++) {
-                for (int y = y0; y <= y1; y++) {
-                    if (distPointSegment({ x + 0.5, y + 0.5 }, a, b) <= reach) {
-                        mark(x, y);
-                    }
-                }
-            }
-        };
-
-        // Flight path corridors
-        for (const auto& path : _paths) {
-            const double buf = opt.pathBufferM / metersPerTile(path.first().latitude(), z);
-            QList<TilePt> pts;
-            for (const QGeoCoordinate& c : path) {
-                pts.append(toTile(c, z));
-            }
-            if (pts.size() == 1) {
-                markSegment(pts[0], pts[0], buf);
-            }
-            for (int i = 1; i < pts.size(); i++) {
-                markSegment(pts[i - 1], pts[i], buf);
-            }
+    auto mark = [&](int x, int y) {
+        if (x >= 0 && x < n && y >= 0 && y < n) {
+            marked.insert(packKey(x, y));
         }
+    };
 
-        // Scan areas: edges (with margin) + filled interior
-        for (const auto& poly : _polygons) {
-            const double buf = opt.areaBufferM / metersPerTile(poly.first().latitude(), z);
-            QList<TilePt> pts;
-            double minX = 1e18, maxX = -1e18, minY = 1e18, maxY = -1e18;
-            for (const QGeoCoordinate& c : poly) {
-                const TilePt p = toTile(c, z);
-                pts.append(p);
-                minX = std::min(minX, p.x); maxX = std::max(maxX, p.x);
-                minY = std::min(minY, p.y); maxY = std::max(maxY, p.y);
-            }
-            for (int i = 0; i < pts.size(); i++) {
-                markSegment(pts[i], pts[(i + 1) % pts.size()], buf);
-            }
-            for (int x = int(std::floor(minX)); x <= int(std::floor(maxX)); x++) {
-                for (int y = int(std::floor(minY)); y <= int(std::floor(maxY)); y++) {
-                    if (pointInPolygon({ x + 0.5, y + 0.5 }, pts)) {
-                        mark(x, y);
-                    }
+            // Marks every tile that can be within bufTiles of segment a-b
+    auto markSegment = [&](TilePt a, TilePt b, double bufTiles) {
+        const double reach = bufTiles + kHalfTileDiagonal;
+        const int x0 = int(std::floor(std::min(a.x, b.x) - reach));
+        const int x1 = int(std::floor(std::max(a.x, b.x) + reach));
+        const int y0 = int(std::floor(std::min(a.y, b.y) - reach));
+        const int y1 = int(std::floor(std::max(a.y, b.y) + reach));
+        for (int x = x0; x <= x1; x++) {
+            for (int y = y0; y <= y1; y++) {
+                if (distPointSegment({ x + 0.5, y + 0.5 }, a, b) <= reach) {
+                    mark(x, y);
                 }
             }
         }
+    };
 
-        for (quint64 k : marked) {
-            QGCTile tile;
-            tile.x = int(k >> 32);
-            tile.y = int(k & 0xFFFFFFFFu);
-            tile.z = z;
-            result.append(tile);
+            // Flight path corridors
+    for (const auto& path : _paths) {
+        const double buf = opt.pathBufferM / metersPerTile(path.first().latitude(), opt.zoom);
+        QList<TilePt> pts;
+        for (const QGeoCoordinate& c : path) {
+            pts.append(toTile(c, opt.zoom));
         }
+        if (pts.size() == 1) {
+            markSegment(pts[0], pts[0], buf);
+        }
+        for (int i = 1; i < pts.size(); i++) {
+            markSegment(pts[i - 1], pts[i], buf);
+        }
+    }
+
+            // Scan areas: edges (with margin) + filled interior
+    for (const auto& poly : _polygons) {
+        const double buf = opt.areaBufferM / metersPerTile(poly.first().latitude(), opt.zoom);
+        QList<TilePt> pts;
+        double minX = 1e18, maxX = -1e18, minY = 1e18, maxY = -1e18;
+        for (const QGeoCoordinate& c : poly) {
+            const TilePt p = toTile(c, opt.zoom);
+            pts.append(p);
+            minX = std::min(minX, p.x); maxX = std::max(maxX, p.x);
+            minY = std::min(minY, p.y); maxY = std::max(maxY, p.y);
+        }
+        for (int i = 0; i < pts.size(); i++) {
+            markSegment(pts[i], pts[(i + 1) % pts.size()], buf);
+        }
+        for (int x = int(std::floor(minX)); x <= int(std::floor(maxX)); x++) {
+            for (int y = int(std::floor(minY)); y <= int(std::floor(maxY)); y++) {
+                if (pointInPolygon({ x + 0.5, y + 0.5 }, pts)) {
+                    mark(x, y);
+                }
+            }
+        }
+    }
+
+    for (quint64 k : marked) {
+        QGCTile tile;
+        tile.x = int(k >> 32);
+        tile.y = int(k & 0xFFFFFFFFu);
+        tile.z = opt.zoom;
+        result.append(tile);
     }
     return result;
 }
 
-QGeoCoordinate MissionTileCollector::topLeft() const
+QGeoCoordinate fromTile(double x, double y, int z)
 {
-    double north = -90.0, west = 180.0;
-    for (const auto& list : _paths + _polygons) {
-        for (const QGeoCoordinate& c : list) {
-            north = std::max(north, c.latitude());
-            west  = std::min(west,  c.longitude());
-        }
-    }
-    return QGeoCoordinate(north, west);
+    const double n = std::ldexp(1.0, z);
+    return QGeoCoordinate(qRadiansToDegrees(std::atan(std::sinh(M_PI * (1.0 - 2.0 * y / n)))),
+                          x / n * 360.0 - 180.0);
 }
 
-QGeoCoordinate MissionTileCollector::bottomRight() const
+QGeoRectangle MissionTileCollector::tileBounds(const QList<QGCTile> &tiles)
 {
-    double south = 90.0, east = -180.0;
-    for (const auto& list : _paths + _polygons) {
-        for (const QGeoCoordinate& c : list) {
-            south = std::min(south, c.latitude());
-            east  = std::max(east,  c.longitude());
+    int maxZ = -1;
+    for (const QGCTile& t : tiles) {
+        maxZ = std::max(maxZ, t.z);
+    }
+    if (maxZ < 0) {
+        return QGeoRectangle();
+    }
+
+    int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
+    for (const QGCTile& t : tiles) {
+        if (t.z == maxZ) {
+            x0 = std::min(x0, t.x); x1 = std::max(x1, t.x);
+            y0 = std::min(y0, t.y); y1 = std::max(y1, t.y);
         }
     }
-    return QGeoCoordinate(south, east);
+
+            // Stay a hair inside the outer tile edges so converting back to tile indices
+            // (MrfGridWriter::long2tileX/lat2tileY) doesn't spill into the next tile
+    constexpr double kInset = 1e-6;
+    return QGeoRectangle(fromTile(x0 + kInset, y0 + kInset, maxZ),
+                         fromTile(x1 + 1 - kInset, y1 + 1 - kInset, maxZ));
 }

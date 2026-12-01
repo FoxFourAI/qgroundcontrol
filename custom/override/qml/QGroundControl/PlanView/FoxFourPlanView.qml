@@ -431,6 +431,28 @@ Item {
                 opacity: _editingLayer != _layerRally ? editorMap._nonInteractiveOpacity : 1
             }
 
+
+            property real corridorWidthPx: {
+                zoomLevel; width; center
+                var p1 = fromCoordinate(center, false)
+                var p2 = fromCoordinate(center.atDistanceAndAzimuth(missionTilesPanel.tileController.pathBuffer, 90), false)
+                return Math.max(1, 2 * Math.abs(p2.x - p1.x))
+            }
+            property color corridorColor: Qt.rgba(1, 0.6, 0, 0.35)   // semi-transparent orange
+
+            // Download corridor along the same segments MissionLineView draws
+            MapItemView {
+                visible: missionTilesPanel.visible
+                model: _missionController.simpleFlightPathSegments
+                delegate: MapPolyline {
+                    z:          QGroundControl.zOrderWaypointLines - 1   // under the mission line
+                    line.width: editorMap.corridorWidthPx
+                    line.color: editorMap.corridorColor
+                    path:       (object && object.coordinate1.isValid && object.coordinate2.isValid)
+                                ? [object.coordinate1, object.coordinate2] : []
+                }
+            }
+
         }
 
         //-----------------------------------------------------------
@@ -900,6 +922,8 @@ Item {
         }
         Component.onCompleted: refresh()
 
+
+
         ColumnLayout {
             id:                 tilesColumn
             anchors.centerIn:   parent
@@ -910,6 +934,32 @@ Item {
                 font.bold: true
                 Layout.alignment: Qt.AlignHCenter
             }
+
+            Map {
+                id:                     tilesPreviewMap
+                plugin:                 Plugin { name: "QGroundControl" }
+                center:                 editorMap.center
+                zoomLevel:              missionTilesPanel.tileController.zoom
+                Layout.fillWidth:       true
+                Layout.preferredWidth:  ScreenTools.defaultFontPixelWidth * 30
+                Layout.preferredHeight: Layout.preferredWidth / 1.2
+
+                function updateMapType() {
+                    for (var i = 0; i < supportedMapTypes.length; i++) {
+                        if (supportedMapTypes[i].name === missionTilesPanel.tileController.mapType) {
+                            activeMapType = supportedMapTypes[i]
+                            return
+                        }
+                    }
+                }
+
+                Component.onCompleted: updateMapType()
+                Connections {
+                    target: missionTilesPanel.tileController
+                    function onMapTypeChanged() { tilesPreviewMap.updateMapType() }
+                }
+            }
+
             GridLayout {
                 columns: 2
 
@@ -939,33 +989,18 @@ Item {
                     Layout.fillWidth: true
                 }
 
-
-                QGCLabel { text: qsTr("Min zoom") }
+                QGCLabel { text: qsTr("Export zoom") }
                 SpinBox {
                     from: 1; to: 23
-                    value:          missionTilesPanel.tileController.minZoom
-                    onValueModified: missionTilesPanel.tileController.minZoom = value
+                    value:          missionTilesPanel.tileController.zoom
+                    onValueModified: missionTilesPanel.tileController.zoom = value
                 }
 
-                QGCLabel { text: qsTr("Max zoom") }
-                SpinBox {
-                    from: 1; to: 23
-                    value:          missionTilesPanel.tileController.maxZoom
-                    onValueModified: missionTilesPanel.tileController.maxZoom = value
-                }
-
-                QGCLabel { text: qsTr("Path buffer (m)") }
+                QGCLabel { text: qsTr("Path width (m)") }
                 SpinBox {
                     from: 0; to: 5000; stepSize: 50
                     value:          missionTilesPanel.tileController.pathBuffer
                     onValueModified: missionTilesPanel.tileController.pathBuffer = value
-                }
-
-                QGCLabel { text: qsTr("Area buffer (m)") }
-                SpinBox {
-                    from: 0; to: 5000; stepSize: 50
-                    value:          missionTilesPanel.tileController.areaBuffer
-                    onValueModified: missionTilesPanel.tileController.areaBuffer = value
                 }
             }
 

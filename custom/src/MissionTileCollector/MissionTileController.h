@@ -22,8 +22,7 @@ class MissionTileController : public QObject
     QML_UNCREATABLE("")
     Q_MOC_INCLUDE("MissionController.h")
 
-    Q_PROPERTY(int     minZoom      READ minZoom      WRITE setMinZoom      NOTIFY optionsChanged)
-    Q_PROPERTY(int     maxZoom      READ maxZoom      WRITE setMaxZoom      NOTIFY optionsChanged)
+    Q_PROPERTY(int     zoom         READ zoom         WRITE setZoom         NOTIFY optionsChanged)
     Q_PROPERTY(double  pathBuffer   READ pathBuffer   WRITE setPathBuffer   NOTIFY optionsChanged)   ///< metres, half-width of the corridor around the path
     Q_PROPERTY(double  areaBuffer   READ areaBuffer   WRITE setAreaBuffer   NOTIFY optionsChanged)   ///< metres, margin around scan polygons
     Q_PROPERTY(int     tileCount    READ tileCount    NOTIFY tilesChanged)
@@ -42,12 +41,10 @@ public:
     /// @return false if the mission has no coordinates / produced no tiles
     Q_INVOKABLE bool startDownload(MissionController* missionController, const QString& name = "");
 
-    int    minZoom()    const { return _options.minZoom; }
-    int    maxZoom()    const { return _options.maxZoom; }
+    int    zoom()    const { return _options.zoom; }
     double pathBuffer() const { return _options.pathBufferM; }
     double areaBuffer() const { return _options.areaBufferM; }
-    void   setMinZoom(int zoom);
-    void   setMaxZoom(int zoom);
+    void   setZoom(int zoom);
     void   setPathBuffer(double meters);
     void   setAreaBuffer(double meters);
     QString mapType() const { return _mapType;}
