@@ -22,6 +22,7 @@ class MissionTileController : public QObject
     QML_UNCREATABLE("")
     Q_MOC_INCLUDE("MissionController.h")
 
+    Q_PROPERTY(bool    available    READ available    CONSTANT)   ///< false when built without GDAL/GEOS; hide the UI
     Q_PROPERTY(int     zoom         READ zoom         WRITE setZoom         NOTIFY optionsChanged)
     Q_PROPERTY(double  pathBuffer   READ pathBuffer   WRITE setPathBuffer   NOTIFY optionsChanged)   ///< metres, half-width of the corridor around the path
     Q_PROPERTY(double  areaBuffer   READ areaBuffer   WRITE setAreaBuffer   NOTIFY optionsChanged)   ///< metres, margin around scan polygons
@@ -41,6 +42,7 @@ public:
     /// @return false if the mission has no coordinates / produced no tiles
     Q_INVOKABLE bool startDownload(MissionController* missionController, const QString& name = "");
 
+    static bool available() { return MissionTileCollector::isAvailable(); }
     int    zoom()    const { return _options.zoom; }
     double pathBuffer() const { return _options.pathBufferM; }
     double areaBuffer() const { return _options.areaBufferM; }

@@ -69,6 +69,11 @@ void MissionTileController::calculate(MissionController* missionController)
     _topLeft = QGeoCoordinate();
     _bottomRight = QGeoCoordinate();
 
+    if (!available()) {
+        emit tilesChanged();
+        return;
+    }
+
     MissionTileCollector collector;
     collector.addFromMission(missionController);
 
@@ -87,6 +92,11 @@ void MissionTileController::calculate(MissionController* missionController)
 
 bool MissionTileController::startDownload(MissionController* missionController, const QString& name)
 {
+    if (!available()) {
+        qCWarning(MissionTileControllerLog) << "Mission tile download unavailable: built without GDAL/GEOS";
+        return false;
+    }
+
     const QString mapType = (UrlFactory::getQtMapIdFromProviderType(_mapType) >= 0) ? _mapType : _currentMapType();
     calculate(missionController);
     if (_tiles.isEmpty()) {
@@ -105,7 +115,7 @@ bool MissionTileController::startDownload(MissionController* missionController, 
         setName = QStringLiteral("%1 (%2)").arg(baseName).arg(i);
     }
 
-    manager->startDownloadTiles(setName, _mapType, _tiles,
+    manager->startDownloadTiles(setName, mapType, _tiles,
                                 _topLeft.longitude(), _topLeft.latitude(),
                                 _bottomRight.longitude(), _bottomRight.latitude(),
                                 _options.zoom, _options.zoom);

@@ -899,6 +899,7 @@ Item {
         radius:         ScreenTools.defaultFontPixelWidth / 2
         color:          qgcPal.window
         opacity:        0.9
+        visible:        QGroundControl.corePlugin.missionTileController.available   // false when built without GDAL
 
         property var _mapEngineManager:     QGroundControl.mapEngineManager
         property Fact _mapProviderFact:     QGroundControl.settingsManager.flightMapSettings.mapProvider

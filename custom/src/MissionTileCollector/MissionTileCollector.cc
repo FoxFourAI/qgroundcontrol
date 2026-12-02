@@ -1,68 +1,141 @@
 #include "MissionTileCollector.h"
 
+#include "LandingComplexItem.h"
 #include "MissionController.h"
 #include "QmlObjectListModel.h"
+#include "SimpleMissionItem.h"
 #include "VisualMissionItem.h"
 #include "TransectStyleComplexItem.h"
 #include "StructureScanComplexItem.h"
+#include "QGCLoggingCategory.h"
 #include "QGCMapPolygon.h"
 
-#include <QtCore/QSet>
-#include <QtCore/QtMath>
-
 #include <algorithm>
+#include <climits>
 #include <cmath>
+#include <limits>
+
+#if !GDAL_DISABLE
+#include <ogr_geometry.h>
+#include <ogr_spatialref.h>
+#endif
+
+QGC_LOGGING_CATEGORY(MissionTileCollectorLog, "FoxFour.MissionTileCollector")
+
+#if !GDAL_DISABLE
 
 namespace {
 
-constexpr double kEarthCircumferenceM = 40075016.686;
-constexpr double kHalfTileDiagonal    = 0.70710678;   // in tile units
+/// EPSG code of the slippy-map tile grid (Web Mercator)
+constexpr int kTileGridEpsg = 3857;
 
-struct TilePt { double x; double y; };
+using CoordTransformPtr = std::unique_ptr<OGRCoordinateTransformation>;
 
-// Web-Mercator (slippy map) coordinates in fractional tile units at zoom z
-TilePt toTile(const QGeoCoordinate& c, int z)
-{
-    const double n      = std::ldexp(1.0, z);
-    const double lat    = qBound(-85.05112878, c.latitude(), 85.05112878);
-    const double latRad = qDegreesToRadians(lat);
-    return {
-        (c.longitude() + 180.0) / 360.0 * n,
-        (1.0 - std::log(std::tan(latRad) + 1.0 / std::cos(latRad)) / M_PI) / 2.0 * n
-    };
-}
+/// WGS84 lon/lat (GIS axis order) and the Web Mercator tile grid, plus transforms between them
+struct TileGrid {
+    OGRSpatialReference wgs84;
+    OGRSpatialReference mercator;
+    CoordTransformPtr   toMercator;
+    CoordTransformPtr   toWgs84;
+    double              origin = 0.0;   ///< half the projected world width, in mercator units
+    bool                valid  = false;
 
-double metersPerTile(double latDeg, int z)
-{
-    return kEarthCircumferenceM * std::cos(qDegreesToRadians(latDeg)) / std::ldexp(1.0, z);
-}
-
-double distPointSegment(TilePt p, TilePt a, TilePt b)
-{
-    const double dx = b.x - a.x, dy = b.y - a.y;
-    const double len2 = dx * dx + dy * dy;
-    double t = len2 > 0.0 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2 : 0.0;
-    t = qBound(0.0, t, 1.0);
-    const double cx = a.x + t * dx - p.x;
-    const double cy = a.y + t * dy - p.y;
-    return std::sqrt(cx * cx + cy * cy);
-}
-
-bool pointInPolygon(TilePt p, const QList<TilePt>& poly)
-{
-    bool inside = false;
-    for (int i = 0, j = poly.size() - 1; i < poly.size(); j = i++) {
-        if (((poly[i].y > p.y) != (poly[j].y > p.y)) &&
-            (p.x < (poly[j].x - poly[i].x) * (p.y - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x)) {
-            inside = !inside;
+    TileGrid()
+    {
+        wgs84.SetWellKnownGeogCS("WGS84");
+        wgs84.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
+        if (mercator.importFromEPSG(kTileGridEpsg) != OGRERR_NONE) {
+            qCWarning(MissionTileCollectorLog) << "Cannot load EPSG:" << kTileGridEpsg << "(PROJ database missing?)";
+            return;
         }
+        mercator.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
+
+        toMercator.reset(OGRCreateCoordinateTransformation(&wgs84, &mercator));
+        toWgs84.reset(OGRCreateCoordinateTransformation(&mercator, &wgs84));
+        if (!toMercator || !toWgs84) {
+            qCWarning(MissionTileCollectorLog) << "Cannot create WGS84 <-> EPSG:" << kTileGridEpsg << "transformation";
+            return;
+        }
+
+        // The tile grid spans the projected world: [-origin, origin] in both axes
+        double x = 180.0;
+        double y = 0.0;
+        valid = toMercator->Transform(1, &x, &y) && x > 0.0;
+        origin = x;
     }
-    return inside;
+
+    double tileSize(int zoom) const { return 2.0 * origin / std::ldexp(1.0, zoom); }
+
+    /// Lon/lat of a tile-grid corner (integer x/y = tile edges)
+    QGeoCoordinate corner(int x, int y, int zoom) const
+    {
+        const double size = tileSize(zoom);
+        double mx = x * size - origin;
+        double my = origin - y * size;
+        if (!toWgs84->Transform(1, &mx, &my)) {
+            return QGeoCoordinate();
+        }
+        return QGeoCoordinate(my, mx);
+    }
+};
+
+OGRPolygon makeRect(double minX, double minY, double maxX, double maxY)
+{
+    OGRLinearRing ring;
+    ring.addPoint(minX, minY);
+    ring.addPoint(maxX, minY);
+    ring.addPoint(maxX, maxY);
+    ring.addPoint(minX, maxY);
+    ring.closeRings();
+    OGRPolygon poly;
+    poly.addRing(&ring);
+    return poly;
 }
 
-inline quint64 packKey(int x, int y) { return (quint64(quint32(x)) << 32) | quint32(y); }
+/// Buffers a WGS84 geometry by distanceM ground metres and returns it in the target SRS.
+/// Buffering happens in an azimuthal equidistant projection centred on the geometry, so
+/// distances are true metres regardless of latitude.
+std::unique_ptr<OGRGeometry> bufferMeters(std::unique_ptr<OGRGeometry> geom, const OGRSpatialReference& wgs84,
+                                          double distanceM, const OGRSpatialReference& target, double maxSegmentLength)
+{
+    OGREnvelope env;
+    geom->getEnvelope(&env);
+
+    OGRSpatialReference local;
+    local.SetWellKnownGeogCS("WGS84");
+    local.SetAE((env.MinY + env.MaxY) / 2.0, (env.MinX + env.MaxX) / 2.0, 0.0, 0.0);
+    local.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
+
+    const CoordTransformPtr toLocal(OGRCreateCoordinateTransformation(&wgs84, &local));
+    const CoordTransformPtr toTarget(OGRCreateCoordinateTransformation(&local, &target));
+    if (!toLocal || !toTarget || geom->transform(toLocal.get()) != OGRERR_NONE) {
+        return nullptr;
+    }
+
+    std::unique_ptr<OGRGeometry> buffered(geom->Buffer(distanceM));
+    if (!buffered) {
+        return nullptr;
+    }
+    // Densify so straight edges keep their true shape after reprojection
+    (void) buffered->segmentize(maxSegmentLength);
+    if (buffered->transform(toTarget.get()) != OGRERR_NONE) {
+        return nullptr;
+    }
+    return buffered;
+}
 
 } // namespace
+
+#endif // !GDAL_DISABLE
+
+bool MissionTileCollector::isAvailable()
+{
+#if GDAL_DISABLE
+    return false;
+#else
+    return OGRGeometryFactory::haveGEOS();
+#endif
+}
 
 void MissionTileCollector::addFromMission(MissionController* mc)
 {
@@ -70,7 +143,13 @@ void MissionTileCollector::addFromMission(MissionController* mc)
         return;
     }
 
+    struct Jump {
+        QGeoCoordinate from;
+        int            targetSeq;
+    };
+
     QList<QGeoCoordinate> path;
+    QList<Jump>           jumps;
     QmlObjectListModel* items = mc->visualItems();
 
     for (int i = 0; i < items->count(); i++) {
@@ -89,6 +168,13 @@ void MissionTileCollector::addFromMission(MissionController* mc)
             addPolygon(structure->flightPolygon()->coordinateList());
             path.append(structure->coordinate());
             path.append(structure->exitCoordinate());
+        } else if (auto* landing = qobject_cast<LandingComplexItem*>(item)) {
+            // Fixed-wing / VTOL landing pattern: loiter (or approach point) -> touchdown
+            path.append(landing->finalApproachCoordinate());
+            path.append(landing->landingCoordinate());
+            if (landing->useLoiterToAlt()->rawValue().toBool()) {
+                addCircle(landing->finalApproachCoordinate(), landing->loiterRadius()->rawValue().toDouble());
+            }
         } else if (item->specifiesCoordinate()) {
             if (item->isStandaloneCoordinate()) {
                 // ROI etc.: not flown to, so don't connect it into the path
@@ -97,9 +183,38 @@ void MissionTileCollector::addFromMission(MissionController* mc)
                 // Planned home, takeoff, waypoints, land...
                 path.append(item->coordinate());
             }
+
+            // Loiter items: the plane circles around the waypoint. Radius 0 means the
+            // firmware default, which isn't known here; the path corridor still covers it.
+            auto* simple = qobject_cast<SimpleMissionItem*>(item);
+            if (simple && simple->isLoiterItem()) {
+                const double radius = simple->loiterRadius();
+                if (std::isfinite(radius) && radius != 0.0) {
+                    addCircle(item->coordinate(), radius);
+                }
+            }
+        } else if (auto* simple = qobject_cast<SimpleMissionItem*>(item);
+                   simple && simple->command() == MAV_CMD_DO_JUMP && !path.isEmpty()) {
+            // DO_JUMP: the vehicle flies from its current position back to the target item.
+            // In Plan view param1 holds the target's sequence number.
+            jumps.append({ path.last(), static_cast<int>(simple->missionItem().param1()) });
         }
     }
     addPath(path);
+
+    // Resolve jump legs once all items are known (targets may also lie ahead).
+    // A target without a coordinate (e.g. a camera command) means the vehicle continues
+    // to the next flown item, so take the first flown item at or after the target sequence.
+    for (const Jump& jump : jumps) {
+        for (int i = 0; i < items->count(); i++) {
+            auto* item = items->value<VisualMissionItem*>(i);
+            if (item && item->specifiesCoordinate() && !item->isStandaloneCoordinate()
+                && item->lastSequenceNumber() >= jump.targetSeq) {
+                addPath({ jump.from, item->coordinate() });
+                break;
+            }
+        }
+    }
 }
 
 void MissionTileCollector::addPath(const QList<QGeoCoordinate>& path)
@@ -122,91 +237,137 @@ void MissionTileCollector::addPolygon(const QList<QGeoCoordinate>& polygon)
     }
 }
 
+void MissionTileCollector::addCircle(const QGeoCoordinate& center, double radiusM)
+{
+    // Negative radius only encodes loiter direction (counter-clockwise)
+    if (center.isValid() && std::isfinite(radiusM)) {
+        _circles.append({ center, std::abs(radiusM) });
+    }
+}
+
+#if GDAL_DISABLE
+
+QList<QGCTile> MissionTileCollector::tiles(const Options& /*opt*/) const
+{
+    return {};
+}
+
+QGeoRectangle MissionTileCollector::tileBounds(const QList<QGCTile>& /*tiles*/)
+{
+    return QGeoRectangle();
+}
+
+#else
+
+std::unique_ptr<OGRGeometry> MissionTileCollector::_coverage(const Options& opt, const OGRSpatialReference& target,
+                                                             double maxSegmentLength) const
+{
+    OGRSpatialReference wgs84;
+    wgs84.SetWellKnownGeogCS("WGS84");
+    wgs84.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
+
+    OGRGeometryCollection parts;
+    auto addPart = [&](std::unique_ptr<OGRGeometry> geom, double distanceM) {
+        if (auto buffered = bufferMeters(std::move(geom), wgs84, distanceM, target, maxSegmentLength)) {
+            parts.addGeometryDirectly(buffered.release());
+        } else {
+            qCWarning(MissionTileCollectorLog) << "Failed to buffer mission geometry";
+        }
+    };
+
+    for (const QList<QGeoCoordinate>& path : _paths) {
+        if (path.size() == 1) {
+            addPart(std::make_unique<OGRPoint>(path.first().longitude(), path.first().latitude()), opt.pathBufferM);
+        } else {
+            auto line = std::make_unique<OGRLineString>();
+            for (const QGeoCoordinate& c : path) {
+                line->addPoint(c.longitude(), c.latitude());
+            }
+            addPart(std::move(line), opt.pathBufferM);
+        }
+    }
+
+    for (const Circle& circle : _circles) {
+        addPart(std::make_unique<OGRPoint>(circle.center.longitude(), circle.center.latitude()),
+                circle.radiusM + opt.pathBufferM);
+    }
+
+    for (const QList<QGeoCoordinate>& polygon : _polygons) {
+        OGRLinearRing ring;
+        for (const QGeoCoordinate& c : polygon) {
+            ring.addPoint(c.longitude(), c.latitude());
+        }
+        ring.closeRings();
+        auto area = std::make_unique<OGRPolygon>();
+        area->addRing(&ring);
+        // Buffer() also repairs self-intersecting polygons
+        addPart(std::move(area), opt.areaBufferM);
+    }
+
+    if (parts.IsEmpty()) {
+        return nullptr;
+    }
+    return std::unique_ptr<OGRGeometry>(parts.UnaryUnion());
+}
+
 QList<QGCTile> MissionTileCollector::tiles(const Options& opt) const
 {
     QList<QGCTile> result;
 
-    const int     n = 1 << opt.zoom;
-    QSet<quint64> marked;
-
-    auto mark = [&](int x, int y) {
-        if (x >= 0 && x < n && y >= 0 && y < n) {
-            marked.insert(packKey(x, y));
-        }
-    };
-
-            // Marks every tile that can be within bufTiles of segment a-b
-    auto markSegment = [&](TilePt a, TilePt b, double bufTiles) {
-        const double reach = bufTiles + kHalfTileDiagonal;
-        const int x0 = int(std::floor(std::min(a.x, b.x) - reach));
-        const int x1 = int(std::floor(std::max(a.x, b.x) + reach));
-        const int y0 = int(std::floor(std::min(a.y, b.y) - reach));
-        const int y1 = int(std::floor(std::max(a.y, b.y) + reach));
-        for (int x = x0; x <= x1; x++) {
-            for (int y = y0; y <= y1; y++) {
-                if (distPointSegment({ x + 0.5, y + 0.5 }, a, b) <= reach) {
-                    mark(x, y);
-                }
-            }
-        }
-    };
-
-            // Flight path corridors
-    for (const auto& path : _paths) {
-        const double buf = opt.pathBufferM / metersPerTile(path.first().latitude(), opt.zoom);
-        QList<TilePt> pts;
-        for (const QGeoCoordinate& c : path) {
-            pts.append(toTile(c, opt.zoom));
-        }
-        if (pts.size() == 1) {
-            markSegment(pts[0], pts[0], buf);
-        }
-        for (int i = 1; i < pts.size(); i++) {
-            markSegment(pts[i - 1], pts[i], buf);
-        }
+    if (!isAvailable()) {
+        qCWarning(MissionTileCollectorLog) << "GDAL built without GEOS, cannot compute mission tiles";
+        return result;
     }
 
-            // Scan areas: edges (with margin) + filled interior
-    for (const auto& poly : _polygons) {
-        const double buf = opt.areaBufferM / metersPerTile(poly.first().latitude(), opt.zoom);
-        QList<TilePt> pts;
-        double minX = 1e18, maxX = -1e18, minY = 1e18, maxY = -1e18;
-        for (const QGeoCoordinate& c : poly) {
-            const TilePt p = toTile(c, opt.zoom);
-            pts.append(p);
-            minX = std::min(minX, p.x); maxX = std::max(maxX, p.x);
-            minY = std::min(minY, p.y); maxY = std::max(maxY, p.y);
-        }
-        for (int i = 0; i < pts.size(); i++) {
-            markSegment(pts[i], pts[(i + 1) % pts.size()], buf);
-        }
-        for (int x = int(std::floor(minX)); x <= int(std::floor(maxX)); x++) {
-            for (int y = int(std::floor(minY)); y <= int(std::floor(maxY)); y++) {
-                if (pointInPolygon({ x + 0.5, y + 0.5 }, pts)) {
-                    mark(x, y);
-                }
-            }
-        }
+    const TileGrid grid;
+    if (!grid.valid) {
+        return result;
     }
 
-    for (quint64 k : marked) {
-        QGCTile tile;
-        tile.x = int(k >> 32);
-        tile.y = int(k & 0xFFFFFFFFu);
-        tile.z = opt.zoom;
-        result.append(tile);
+    const int    z        = opt.zoom;
+    const int    n        = 1 << z;
+    const double tileSize = grid.tileSize(z);
+
+    const std::unique_ptr<OGRGeometry> coverage = _coverage(opt, grid.mercator, tileSize);
+    if (!coverage || coverage->IsEmpty()) {
+        return result;
+    }
+
+    auto column = [&](double x) { return qBound(0, int(std::floor((x + grid.origin) / tileSize)), n - 1); };
+    auto row    = [&](double y) { return qBound(0, int(std::floor((grid.origin - y) / tileSize)), n - 1); };
+
+    OGREnvelope env;
+    coverage->getEnvelope(&env);
+
+    for (int y = row(env.MaxY); y <= row(env.MinY); y++) {
+        const double top    = grid.origin - y * tileSize;
+        const double bottom = top - tileSize;
+
+        // Clip the coverage to this tile row; only that piece needs per-tile tests
+        const OGRPolygon strip = makeRect(env.MinX, bottom, env.MaxX, top);
+        const std::unique_ptr<OGRGeometry> rowGeom(coverage->Intersection(&strip));
+        if (!rowGeom || rowGeom->IsEmpty()) {
+            continue;
+        }
+
+        OGREnvelope rowEnv;
+        rowGeom->getEnvelope(&rowEnv);
+        for (int x = column(rowEnv.MinX); x <= column(rowEnv.MaxX); x++) {
+            const double left = x * tileSize - grid.origin;
+            const OGRPolygon tile = makeRect(left, bottom, left + tileSize, top);
+            if (rowGeom->Intersects(&tile)) {
+                QGCTile t;
+                t.x = x;
+                t.y = y;
+                t.z = z;
+                result.append(t);
+            }
+        }
     }
     return result;
 }
 
-QGeoCoordinate fromTile(double x, double y, int z)
-{
-    const double n = std::ldexp(1.0, z);
-    return QGeoCoordinate(qRadiansToDegrees(std::atan(std::sinh(M_PI * (1.0 - 2.0 * y / n)))),
-                          x / n * 360.0 - 180.0);
-}
-
-QGeoRectangle MissionTileCollector::tileBounds(const QList<QGCTile> &tiles)
+QGeoRectangle MissionTileCollector::tileBounds(const QList<QGCTile>& tiles)
 {
     int maxZ = -1;
     for (const QGCTile& t : tiles) {
@@ -224,9 +385,24 @@ QGeoRectangle MissionTileCollector::tileBounds(const QList<QGCTile> &tiles)
         }
     }
 
-            // Stay a hair inside the outer tile edges so converting back to tile indices
-            // (MrfGridWriter::long2tileX/lat2tileY) doesn't spill into the next tile
-    constexpr double kInset = 1e-6;
-    return QGeoRectangle(fromTile(x0 + kInset, y0 + kInset, maxZ),
-                         fromTile(x1 + 1 - kInset, y1 + 1 - kInset, maxZ));
+    const TileGrid grid;
+    if (!grid.valid) {
+        return QGeoRectangle();
+    }
+
+    const QGeoCoordinate topLeft     = grid.corner(x0, y0, maxZ);
+    const QGeoCoordinate bottomRight = grid.corner(x1 + 1, y1 + 1, maxZ);
+    if (!topLeft.isValid() || !bottomRight.isValid()) {
+        return QGeoRectangle();
+    }
+
+    // Step just inside the outer tile edges so converting back to tile indices
+    // (MrfGridWriter::long2tileX/lat2tileY) doesn't spill into the neighbouring tile
+    constexpr double kInf = std::numeric_limits<double>::infinity();
+    return QGeoRectangle(QGeoCoordinate(std::nextafter(topLeft.latitude(), -kInf),
+                                        std::nextafter(topLeft.longitude(), kInf)),
+                         QGeoCoordinate(std::nextafter(bottomRight.latitude(), kInf),
+                                        std::nextafter(bottomRight.longitude(), -kInf)));
 }
+
+#endif // GDAL_DISABLE
