@@ -1,19 +1,19 @@
 #include "MissionTileCollector.h"
 
-#include "LandingComplexItem.h"
-#include "MissionController.h"
-#include "QmlObjectListModel.h"
-#include "SimpleMissionItem.h"
-#include "VisualMissionItem.h"
-#include "TransectStyleComplexItem.h"
-#include "StructureScanComplexItem.h"
-#include "QGCLoggingCategory.h"
-#include "QGCMapPolygon.h"
-
 #include <algorithm>
 #include <climits>
 #include <cmath>
 #include <limits>
+
+#include "LandingComplexItem.h"
+#include "MissionController.h"
+#include "QGCLoggingCategory.h"
+#include "QGCMapPolygon.h"
+#include "QmlObjectListModel.h"
+#include "SimpleMissionItem.h"
+#include "StructureScanComplexItem.h"
+#include "TransectStyleComplexItem.h"
+#include "VisualMissionItem.h"
 
 #if !GDAL_DISABLE
 #include <ogr_geometry.h>
@@ -32,13 +32,14 @@ constexpr int kTileGridEpsg = 3857;
 using CoordTransformPtr = std::unique_ptr<OGRCoordinateTransformation>;
 
 /// WGS84 lon/lat (GIS axis order) and the Web Mercator tile grid, plus transforms between them
-struct TileGrid {
+struct TileGrid
+{
     OGRSpatialReference wgs84;
     OGRSpatialReference mercator;
-    CoordTransformPtr   toMercator;
-    CoordTransformPtr   toWgs84;
-    double              origin = 0.0;   ///< half the projected world width, in mercator units
-    bool                valid  = false;
+    CoordTransformPtr toMercator;
+    CoordTransformPtr toWgs84;
+    double origin = 0.0;  ///< half the projected world width, in mercator units
+    bool valid = false;
 
     TileGrid()
     {
@@ -77,6 +78,12 @@ struct TileGrid {
         }
         return QGeoCoordinate(my, mx);
     }
+};
+
+struct Jump
+{
+    QGeoCoordinate from;
+    int targetSeq;
 };
 
 OGRPolygon makeRect(double minX, double minY, double maxX, double maxY)
@@ -124,9 +131,9 @@ std::unique_ptr<OGRGeometry> bufferMeters(std::unique_ptr<OGRGeometry> geom, con
     return buffered;
 }
 
-} // namespace
+}  // namespace
 
-#endif // !GDAL_DISABLE
+#endif  // !GDAL_DISABLE
 
 bool MissionTileCollector::isAvailable()
 {
@@ -143,13 +150,8 @@ void MissionTileCollector::addFromMission(MissionController* mc)
         return;
     }
 
-    struct Jump {
-        QGeoCoordinate from;
-        int            targetSeq;
-    };
-
     QList<QGeoCoordinate> path;
-    QList<Jump>           jumps;
+    QList<Jump> jumps;
     QmlObjectListModel* items = mc->visualItems();
 
     for (int i = 0; i < items->count(); i++) {
@@ -175,29 +177,27 @@ void MissionTileCollector::addFromMission(MissionController* mc)
             if (landing->useLoiterToAlt()->rawValue().toBool()) {
                 addCircle(landing->finalApproachCoordinate(), landing->loiterRadius()->rawValue().toDouble());
             }
-        } else if (item->specifiesCoordinate()) {
-            if (item->isStandaloneCoordinate()) {
-                // ROI etc.: not flown to, so don't connect it into the path
-                addPath({ item->coordinate() });
-            } else {
-                // Planned home, takeoff, waypoints, land...
-                path.append(item->coordinate());
-            }
+        } else if (auto* simple = qobject_cast<SimpleMissionItem*>(item)) {
+            if (simple->command() == MAV_CMD_DO_JUMP && !path.isEmpty()) {
+                // Jumps
+                jumps.append({path.last(), static_cast<int>(simple->missionItem().param1())});
+            } else if (item->specifiesCoordinate()) {
+                if (simple->isLoiterItem()) {
+                    // Loiter
+                    const double radius = simple->loiterRadius();
+                    if (std::isfinite(radius) && radius != 0.0) {
+                        addCircle(item->coordinate(), radius);
+                    }
+                }
 
-            // Loiter items: the plane circles around the waypoint. Radius 0 means the
-            // firmware default, which isn't known here; the path corridor still covers it.
-            auto* simple = qobject_cast<SimpleMissionItem*>(item);
-            if (simple && simple->isLoiterItem()) {
-                const double radius = simple->loiterRadius();
-                if (std::isfinite(radius) && radius != 0.0) {
-                    addCircle(item->coordinate(), radius);
+                if (item->isStandaloneCoordinate()) {
+                    // ROI etc.: not flown to, so don't connect it into the path
+                    addPath({item->coordinate()});
+                } else {
+                    // Planned home, takeoff, waypoints, land...
+                    path.append(item->coordinate());
                 }
             }
-        } else if (auto* simple = qobject_cast<SimpleMissionItem*>(item);
-                   simple && simple->command() == MAV_CMD_DO_JUMP && !path.isEmpty()) {
-            // DO_JUMP: the vehicle flies from its current position back to the target item.
-            // In Plan view param1 holds the target's sequence number.
-            jumps.append({ path.last(), static_cast<int>(simple->missionItem().param1()) });
         }
     }
     addPath(path);
@@ -208,9 +208,9 @@ void MissionTileCollector::addFromMission(MissionController* mc)
     for (const Jump& jump : jumps) {
         for (int i = 0; i < items->count(); i++) {
             auto* item = items->value<VisualMissionItem*>(i);
-            if (item && item->specifiesCoordinate() && !item->isStandaloneCoordinate()
-                && item->lastSequenceNumber() >= jump.targetSeq) {
-                addPath({ jump.from, item->coordinate() });
+            if (item && item->specifiesCoordinate() && !item->isStandaloneCoordinate() &&
+                item->lastSequenceNumber() >= jump.targetSeq) {
+                addPath({jump.from, item->coordinate()});
                 break;
             }
         }
@@ -241,7 +241,7 @@ void MissionTileCollector::addCircle(const QGeoCoordinate& center, double radius
 {
     // Negative radius only encodes loiter direction (counter-clockwise)
     if (center.isValid() && std::isfinite(radiusM)) {
-        _circles.append({ center, std::abs(radiusM) });
+        _circles.append({center, std::abs(radiusM)});
     }
 }
 
@@ -324,8 +324,8 @@ QList<QGCTile> MissionTileCollector::tiles(const Options& opt) const
         return result;
     }
 
-    const int    z        = opt.zoom;
-    const int    n        = 1 << z;
+    const int z = opt.zoom;
+    const int n = 1 << z;
     const double tileSize = grid.tileSize(z);
 
     const std::unique_ptr<OGRGeometry> coverage = _coverage(opt, grid.mercator, tileSize);
@@ -334,13 +334,13 @@ QList<QGCTile> MissionTileCollector::tiles(const Options& opt) const
     }
 
     auto column = [&](double x) { return qBound(0, int(std::floor((x + grid.origin) / tileSize)), n - 1); };
-    auto row    = [&](double y) { return qBound(0, int(std::floor((grid.origin - y) / tileSize)), n - 1); };
+    auto row = [&](double y) { return qBound(0, int(std::floor((grid.origin - y) / tileSize)), n - 1); };
 
     OGREnvelope env;
     coverage->getEnvelope(&env);
 
     for (int y = row(env.MaxY); y <= row(env.MinY); y++) {
-        const double top    = grid.origin - y * tileSize;
+        const double top = grid.origin - y * tileSize;
         const double bottom = top - tileSize;
 
         // Clip the coverage to this tile row; only that piece needs per-tile tests
@@ -369,29 +369,22 @@ QList<QGCTile> MissionTileCollector::tiles(const Options& opt) const
 
 QGeoRectangle MissionTileCollector::tileBounds(const QList<QGCTile>& tiles)
 {
-    int maxZ = -1;
-    for (const QGCTile& t : tiles) {
-        maxZ = std::max(maxZ, t.z);
-    }
-    if (maxZ < 0) {
+    const TileGrid grid;
+    if (tiles.isEmpty() || !grid.valid) {
         return QGeoRectangle();
     }
 
+    int zoom = tiles.first().z;
     int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
     for (const QGCTile& t : tiles) {
-        if (t.z == maxZ) {
-            x0 = std::min(x0, t.x); x1 = std::max(x1, t.x);
-            y0 = std::min(y0, t.y); y1 = std::max(y1, t.y);
-        }
+        x0 = std::min(x0, t.x);
+        x1 = std::max(x1, t.x);
+        y0 = std::min(y0, t.y);
+        y1 = std::max(y1, t.y);
     }
 
-    const TileGrid grid;
-    if (!grid.valid) {
-        return QGeoRectangle();
-    }
-
-    const QGeoCoordinate topLeft     = grid.corner(x0, y0, maxZ);
-    const QGeoCoordinate bottomRight = grid.corner(x1 + 1, y1 + 1, maxZ);
+    const QGeoCoordinate topLeft = grid.corner(x0, y0, zoom);
+    const QGeoCoordinate bottomRight = grid.corner(x1 + 1, y1 + 1, zoom);
     if (!topLeft.isValid() || !bottomRight.isValid()) {
         return QGeoRectangle();
     }
@@ -399,10 +392,9 @@ QGeoRectangle MissionTileCollector::tileBounds(const QList<QGCTile>& tiles)
     // Step just inside the outer tile edges so converting back to tile indices
     // (MrfGridWriter::long2tileX/lat2tileY) doesn't spill into the neighbouring tile
     constexpr double kInf = std::numeric_limits<double>::infinity();
-    return QGeoRectangle(QGeoCoordinate(std::nextafter(topLeft.latitude(), -kInf),
-                                        std::nextafter(topLeft.longitude(), kInf)),
-                         QGeoCoordinate(std::nextafter(bottomRight.latitude(), kInf),
-                                        std::nextafter(bottomRight.longitude(), -kInf)));
+    return QGeoRectangle(
+        QGeoCoordinate(std::nextafter(topLeft.latitude(), -kInf), std::nextafter(topLeft.longitude(), kInf)),
+        QGeoCoordinate(std::nextafter(bottomRight.latitude(), kInf), std::nextafter(bottomRight.longitude(), -kInf)));
 }
 
-#endif // GDAL_DISABLE
+#endif  // GDAL_DISABLE
