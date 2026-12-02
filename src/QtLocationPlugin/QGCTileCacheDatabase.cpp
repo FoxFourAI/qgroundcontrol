@@ -314,7 +314,8 @@ QList<TileSetRecord> QGCTileCacheDatabase::getTileSets()
 std::optional<quint64> QGCTileCacheDatabase::createTileSet(const QString &name, const QString &mapTypeStr,
                                                             double topleftLat, double topleftLon,
                                                             double bottomRightLat, double bottomRightLon,
-                                                            int minZoom, int maxZoom, const QString &type, quint32 numTiles)
+                                                            int minZoom, int maxZoom, const QString &type, quint32 numTiles,
+                                                            const QList<QGCTile> &tiles)
 {
     if (!_ensureConnected()) {
         return std::nullopt;
@@ -355,14 +356,14 @@ std::optional<quint64> QGCTileCacheDatabase::createTileSet(const QString &name, 
     constexpr int kHashBatchSize = 500;
     const int mapTypeId = UrlFactory::getQtMapIdFromProviderType(type);
 
-    struct TileCoord { int x, y; QString hash; };
+    struct TileCoord { int x, y, z; QString hash; };
 
-    auto processBatch = [&](const QList<TileCoord> &tiles, int z) -> bool {
+    auto processBatch = [&](const QList<TileCoord> &batch) -> bool {
         QHash<QString, quint64> existingTiles;
         QSqlQuery lookup(_database());
         lookup.setForwardOnly(true);
-        if (lookup.prepare(QStringLiteral("SELECT hash, tileID FROM Tiles WHERE hash IN (%1)").arg(QGCSqlHelper::placeholders(tiles.size())))) {
-            for (const auto &tc : tiles) {
+        if (lookup.prepare(QStringLiteral("SELECT hash, tileID FROM Tiles WHERE hash IN (%1)").arg(QGCSqlHelper::placeholders(batch.size())))) {
+            for (const auto &tc : batch) {
                 lookup.addBindValue(tc.hash);
             }
             if (lookup.exec()) {
@@ -372,7 +373,7 @@ std::optional<quint64> QGCTileCacheDatabase::createTileSet(const QString &name, 
             }
         }
 
-        for (const auto &tc : tiles) {
+        for (const auto &tc : batch) {
             auto it = existingTiles.find(tc.hash);
             if (it != existingTiles.end()) {
                 if (!query.prepare("INSERT OR IGNORE INTO SetTiles(tileID, setID) VALUES(?, ?)")) {
@@ -393,7 +394,7 @@ std::optional<quint64> QGCTileCacheDatabase::createTileSet(const QString &name, 
                 query.addBindValue(mapTypeId);
                 query.addBindValue(tc.x);
                 query.addBindValue(tc.y);
-                query.addBindValue(z);
+                query.addBindValue(tc.z);
                 query.addBindValue(static_cast<int>(QGCTile::StatePending));
                 if (!query.exec()) {
                     qCWarning(QGCTileCacheDatabaseLog) << "Map Cache SQL error (add tile into TilesDownload):" << query.lastError().text();
@@ -404,26 +405,36 @@ std::optional<quint64> QGCTileCacheDatabase::createTileSet(const QString &name, 
         return true;
     };
 
-    for (int z = minZoom; z <= maxZoom; z++) {
-        const QGCTileSet set = UrlFactory::getTileCount(z, topleftLon, topleftLat, bottomRightLon, bottomRightLat, type);
+    QList<TileCoord> batch;
+    batch.reserve(kHashBatchSize);
 
-        QList<TileCoord> batch;
-        batch.reserve(kHashBatchSize);
+    auto addTile = [&](int x, int y, int z) -> bool {
+        batch.append({x, y, z, UrlFactory::getTileHash(type, x, y, z)});
+        if (batch.size() >= kHashBatchSize) {
+            if (!processBatch(batch)) return false;
+            batch.clear();
+        }
+        return true;
+    };
 
-        for (int x = set.tileX0; x <= set.tileX1; x++) {
-            for (int y = set.tileY0; y <= set.tileY1; y++) {
-                batch.append({x, y, UrlFactory::getTileHash(type, x, y, z)});
-
-                if (batch.size() >= kHashBatchSize) {
-                    if (!processBatch(batch, z)) return std::nullopt;
-                    batch.clear();
+    if (!tiles.isEmpty()) {
+        // FoxFour part: explicit tile list (e.g. tiles along a mission path)
+        for (const QGCTile &tile : tiles) {
+            if (!addTile(tile.x, tile.y, tile.z)) return std::nullopt;
+        }
+    } else {
+        for (int z = minZoom; z <= maxZoom; z++) {
+            const QGCTileSet set = UrlFactory::getTileCount(z, topleftLon, topleftLat, bottomRightLon, bottomRightLat, type);
+            for (int x = set.tileX0; x <= set.tileX1; x++) {
+                for (int y = set.tileY0; y <= set.tileY1; y++) {
+                    if (!addTile(x, y, z)) return std::nullopt;
                 }
             }
         }
+    }
 
-        if (!batch.isEmpty()) {
-            if (!processBatch(batch, z)) return std::nullopt;
-        }
+    if (!batch.isEmpty()) {
+        if (!processBatch(batch)) return std::nullopt;
     }
 
     if (!txn.commit()) {

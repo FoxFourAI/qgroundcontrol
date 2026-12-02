@@ -2,6 +2,7 @@
 
 #include <QtQmlIntegration/QtQmlIntegration>
 
+#include "QGCTile.h"
 #include "QGCTileSet.h"
 #include "QGCMapTaskBase.h"
 
@@ -66,6 +67,12 @@ public:
     Q_INVOKABLE void selectNone();
     Q_INVOKABLE void startDownload(const QString &name, const QString &mapType);
     Q_INVOKABLE void updateForCurrentView(double lon0, double lat0, double lon1, double lat1, int minZoom, int maxZoom, const QString &mapName);
+
+    //FoxFour part
+    /// Like startDownload(), but stores only the given tiles instead of the whole bounding box.
+    /// The bounding box is still used for the set's display rect and the elevation set.
+    void startDownloadTiles(const QString &name, const QString &mapType, const QList<QGCTile> &tiles,
+                            double lon0, double lat0, double lon1, double lat1, int minZoom, int maxZoom);
 
     Q_INVOKABLE static QString loadSetting(const QString &key, const QString &defaultValue);
     Q_INVOKABLE static QStringList mapTypeList(const QString &provider);
@@ -133,6 +140,7 @@ private:
     bool _importReplace = false;
     QGCCompressionJob *_extractionJob = nullptr;
     QString _extractionOutputDir;
+    QList<QGCTile> _explicitTiles;
 
     static constexpr const char *kQmlOfflineMapKeyName = "QGCOfflineMap";
 };

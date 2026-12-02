@@ -8,14 +8,14 @@
 #include <QtCore/QString>
 #include <QtNetwork/QNetworkReply>
 
-struct QGCTile;
+#include "QGCTile.h"
+
 class QGCMapEngineManager;
 class QNetworkAccessManager;
 
 class QGCCachedTileSet : public QObject
 {
     Q_OBJECT
-    Q_MOC_INCLUDE("QGCTile.h")
 
     Q_PROPERTY(QString      name                READ    name                NOTIFY nameChanged)
     Q_PROPERTY(QString      mapTypeStr          READ    mapTypeStr          CONSTANT)
@@ -118,6 +118,11 @@ public:
     void setDownloading(bool down) { if (down != _downloading) { _downloading = down; emit downloadingChanged(); } }
     void setErrorCount(quint32 count) { if (count != _errorCount) { _errorCount = count; emit errorCountChanged(); } }
 
+    //FoxFour part
+    /// Explicit tile list to store instead of the full bounding-box range (empty = use bounding box)
+    const QList<QGCTile> &tiles() const { return _tiles; }
+    void setTiles(const QList<QGCTile> &tiles) { _tiles = tiles; }
+
 signals:
     void deletingChanged();
     void downloadingChanged();
@@ -170,6 +175,7 @@ private:
     QHash<QString, QNetworkReply*> _replies;
     QMutex _repliesMutex;
     QQueue<QGCTile*> _tilesToDownload;
+    QList<QGCTile> _tiles;
     QGCMapEngineManager *_manager = nullptr;
     QNetworkAccessManager *_networkManager = nullptr;
 

@@ -81,6 +81,26 @@ void QGCMapEngineManager::updateForCurrentView(double lon0, double lat0, double 
     qCDebug(QGCMapEngineManagerLog) << lat0 << lon0 << lat1 << lon1 << minZoom << maxZoom;
 }
 
+void QGCMapEngineManager::startDownloadTiles(const QString &name, const QString &mapType, const QList<QGCTile> &tiles,
+                                             double lon0, double lat0, double lon1, double lat1, int minZoom, int maxZoom)
+{
+    if (tiles.isEmpty()) {
+        qCWarning(QGCMapEngineManagerLog) << "No Tiles to save";
+        return;
+    }
+
+    // Sets bounding box, zoom range and elevation totals; image totals are replaced below
+    updateForCurrentView(lon0, lat0, lon1, lat1, minZoom, maxZoom, mapType);
+    _imageSet.tileCount = static_cast<quint64>(tiles.size());
+    _imageSet.tileSize = _imageSet.tileCount * UrlFactory::averageSizeForType(mapType);
+    emit tileCountChanged();
+    emit tileSizeChanged();
+
+    _explicitTiles = tiles;
+    startDownload(name, mapType);
+    _explicitTiles.clear();
+}
+
 QString QGCMapEngineManager::tileCountStr() const
 {
     return QGC::numberToString(_imageSet.tileCount + _elevationSet.tileCount);
@@ -131,6 +151,7 @@ void QGCMapEngineManager::startDownload(const QString &name, const QString &mapT
         set->setTotalTileSize(_imageSet.tileSize);
         set->setTotalTileCount(static_cast<quint32>(_imageSet.tileCount));
         set->setType(mapType);
+        set->setTiles(_explicitTiles);
 
         QGCCreateTileSetTask *task = new QGCCreateTileSetTask(set);
         (void) connect(task, &QGCCreateTileSetTask::tileSetSaved, this, &QGCMapEngineManager::_tileSetSaved);

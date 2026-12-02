@@ -307,7 +307,8 @@ void QGCCacheWorker::_createTileSet(QGCMapTask *mtask)
         task->tileSet()->topleftLat(), task->tileSet()->topleftLon(),
         task->tileSet()->bottomRightLat(), task->tileSet()->bottomRightLon(),
         task->tileSet()->minZoom(), task->tileSet()->maxZoom(),
-        task->tileSet()->type(), task->tileSet()->totalTileCount());
+        task->tileSet()->type(), task->tileSet()->totalTileCount(),
+        task->tileSet()->tiles());
 
     if (!setID.has_value()) {
         mtask->setError("Error saving tile set");

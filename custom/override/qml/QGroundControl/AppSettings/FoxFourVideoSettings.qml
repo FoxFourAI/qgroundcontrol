@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import QGroundControl
 import QGroundControl.FactControls
 import QGroundControl.Controls
+import QGroundControl.AppSettings
 
 SettingsPage {
     objectName: "settingsPage_Video"

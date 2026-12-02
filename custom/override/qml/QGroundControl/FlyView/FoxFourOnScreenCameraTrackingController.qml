@@ -1,6 +1,7 @@
 import QtQuick
 
 import QGroundControl
+import QGroundControl.FlyView
 Item {
     id: rootItem
 

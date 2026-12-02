@@ -6,6 +6,7 @@ import QtQuick.Dialogs
 import QGroundControl
 import QGroundControl.Controls
 import QGroundControl.FlyView
+import QGroundControl.Toolbar
 import FoxFour.Widgets
 
 Item {

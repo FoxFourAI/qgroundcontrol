@@ -171,6 +171,10 @@ set(CUSTOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/StatusHandler/StatusHandler.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FtpComponentManager/FtpComponentManager.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FtpComponentManager/FtpComponentManager.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector/MissionTileCollector.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector/MissionTileCollector.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector/MissionTileController.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector/MissionTileController.cpp
     CACHE INTERNAL "adding custom sources" FORCE
 )
 
@@ -188,9 +192,23 @@ endif()
 # Custom Build Configuration
 # ============================================================================
 
+# GDAL/OGR (+ GEOS) is used by MissionTileCollector; the feature is disabled when GDAL_DISABLE is ON.
+# GLOBAL makes GDAL::GDAL visible outside this directory, where CUSTOM_LIBRARIES gets linked.
+set(FOXFOUR_GDAL_LIBRARIES "")
+set(FOXFOUR_GDAL_DISABLE 1)
+if(NOT GDAL_DISABLE)
+    find_package(GDAL CONFIG QUIET GLOBAL)
+    if(NOT GDAL_FOUND)
+        find_package(GDAL REQUIRED GLOBAL)
+    endif()
+    set(FOXFOUR_GDAL_LIBRARIES GDAL::GDAL)
+    set(FOXFOUR_GDAL_DISABLE 0)
+endif()
+
 # Custom libraries to link
 set(CUSTOM_LIBRARIES
     FoxFourModule
+    ${FOXFOUR_GDAL_LIBRARIES}
     CACHE INTERNAL "" FORCE
 )
 
@@ -199,6 +217,7 @@ set(CUSTOM_INCLUDE_DIRECTORIES
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AutoPilotPlugin
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FirmwarePlugin
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector
     ${CMAKE_CURRENT_SOURCE_DIR}/src/OnboardComputers
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ParameterSetter
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Settings
@@ -268,6 +287,7 @@ set(CUSTOM_DEFINITIONS
     QGC_CUSTOM_VERSION="${QGC_CUSTOM_VERSION}"
     CUSTOMHEADER="FoxFourPlugin.h"
     CUSTOMCLASS=FoxFourPlugin
+    GDAL_DISABLE=${FOXFOUR_GDAL_DISABLE}
     CACHE INTERNAL "setting custom definitions" FORCE
 )
 message(STATUS "CUSTOM_DEFINITIONS: ${CUSTOM_DEFINITIONS}")
