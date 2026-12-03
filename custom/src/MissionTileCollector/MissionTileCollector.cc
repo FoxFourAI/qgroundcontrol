@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <climits>
 #include <cmath>
+#include <functional>
 #include <limits>
 
 #include "LandingComplexItem.h"
@@ -16,6 +17,7 @@
 #include "VisualMissionItem.h"
 
 #if !GDAL_DISABLE
+#include <ogr_api.h>
 #include <ogr_geometry.h>
 #include <ogr_spatialref.h>
 #endif
@@ -28,6 +30,11 @@ namespace {
 
 /// EPSG code of the slippy-map tile grid (Web Mercator)
 constexpr int kTileGridEpsg = 3857;
+
+/// Path legs up to this length share one local projection. Longer legs get their own
+/// projection centred on the leg midpoint, so the buffered leg follows the great circle.
+/// Same threshold MissionLineView uses to switch to great-circle drawing.
+constexpr double kMaxLocalLegM = 50000.0;
 
 using CoordTransformPtr = std::unique_ptr<OGRCoordinateTransformation>;
 
@@ -100,17 +107,22 @@ OGRPolygon makeRect(double minX, double minY, double maxX, double maxY)
 }
 
 /// Buffers a WGS84 geometry by distanceM ground metres and returns it in the target SRS.
-/// Buffering happens in an azimuthal equidistant projection centred on the geometry, so
-/// distances are true metres regardless of latitude.
+/// Buffering happens in an azimuthal equidistant projection centred on `center` (the
+/// geometry's envelope centre if invalid), so distances are true metres regardless of latitude.
+/// Geodesics through the centre are straight lines in that projection.
 std::unique_ptr<OGRGeometry> bufferMeters(std::unique_ptr<OGRGeometry> geom, const OGRSpatialReference& wgs84,
-                                          double distanceM, const OGRSpatialReference& target, double maxSegmentLength)
+                                          double distanceM, const OGRSpatialReference& target, double maxSegmentLength,
+                                          QGeoCoordinate center = QGeoCoordinate())
 {
-    OGREnvelope env;
-    geom->getEnvelope(&env);
+    if (!center.isValid()) {
+        OGREnvelope env;
+        geom->getEnvelope(&env);
+        center = QGeoCoordinate((env.MinY + env.MaxY) / 2.0, (env.MinX + env.MaxX) / 2.0);
+    }
 
     OGRSpatialReference local;
     local.SetWellKnownGeogCS("WGS84");
-    local.SetAE((env.MinY + env.MaxY) / 2.0, (env.MinX + env.MaxX) / 2.0, 0.0, 0.0);
+    local.SetAE(center.latitude(), center.longitude(), 0.0, 0.0);
     local.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
 
     const CoordTransformPtr toLocal(OGRCreateCoordinateTransformation(&wgs84, &local));
@@ -198,6 +210,9 @@ void MissionTileCollector::addFromMission(MissionController* mc)
                     path.append(item->coordinate());
                 }
             }
+        } else if (item->specifiesCoordinate() && !item->isStandaloneCoordinate()) {
+            // MissionSettingsItem (planned home / launch point): the path starts here
+            path.append(item->coordinate());
         }
     }
     addPath(path);
@@ -267,24 +282,61 @@ std::unique_ptr<OGRGeometry> MissionTileCollector::_coverage(const Options& opt,
     wgs84.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
 
     OGRGeometryCollection parts;
-    auto addPart = [&](std::unique_ptr<OGRGeometry> geom, double distanceM) {
-        if (auto buffered = bufferMeters(std::move(geom), wgs84, distanceM, target, maxSegmentLength)) {
+    auto addPart = [&](std::unique_ptr<OGRGeometry> geom, double distanceM, const QGeoCoordinate& center = QGeoCoordinate()) {
+        if (auto buffered = bufferMeters(std::move(geom), wgs84, distanceM, target, maxSegmentLength, center)) {
             parts.addGeometryDirectly(buffered.release());
         } else {
             qCWarning(MissionTileCollectorLog) << "Failed to buffer mission geometry";
         }
     };
 
+    auto lineOf = [](const QList<QGeoCoordinate>& coords) {
+        auto line = std::make_unique<OGRLineString>();
+        for (const QGeoCoordinate& c : coords) {
+            line->addPoint(c.longitude(), c.latitude());
+        }
+        return line;
+    };
+
     for (const QList<QGeoCoordinate>& path : _paths) {
         if (path.size() == 1) {
             addPart(std::make_unique<OGRPoint>(path.first().longitude(), path.first().latitude()), opt.pathBufferM);
-        } else {
-            auto line = std::make_unique<OGRLineString>();
-            for (const QGeoCoordinate& c : path) {
-                line->addPoint(c.longitude(), c.latitude());
-            }
-            addPart(std::move(line), opt.pathBufferM);
+            continue;
         }
+
+        // Consecutive short legs are buffered together (one projection); a long leg is
+        // buffered alone in a projection centred on its midpoint, where it is a straight
+        // line, so the corridor follows the great circle like MissionLineView draws it.
+        QList<QGeoCoordinate> run{path.first()};
+        double runLengthM = 0.0;
+        auto flushRun = [&]() {
+            if (run.size() > 1) {
+                addPart(lineOf(run), opt.pathBufferM);
+            }
+        };
+
+        for (qsizetype i = 1; i < path.size(); i++) {
+            const QGeoCoordinate& from = path[i - 1];
+            const QGeoCoordinate& to = path[i];
+            const double legM = from.distanceTo(to);
+
+            if (legM > kMaxLocalLegM) {
+                flushRun();
+                const QGeoCoordinate mid = from.atDistanceAndAzimuth(legM / 2.0, from.azimuthTo(to));
+                addPart(lineOf({from, to}), opt.pathBufferM, mid);
+                run = {to};
+                runLengthM = 0.0;
+                continue;
+            }
+            if (runLengthM + legM > kMaxLocalLegM) {
+                flushRun();
+                run = {from};
+                runLengthM = 0.0;
+            }
+            run.append(to);
+            runLengthM += legM;
+        }
+        flushRun();
     }
 
     for (const Circle& circle : _circles) {
@@ -339,23 +391,20 @@ QList<QGCTile> MissionTileCollector::tiles(const Options& opt) const
     OGREnvelope env;
     coverage->getEnvelope(&env);
 
-    for (int y = row(env.MaxY); y <= row(env.MinY); y++) {
-        const double top = grid.origin - y * tileSize;
-        const double bottom = top - tileSize;
+    // Prepared geometry indexes the coverage edges, so each test is ~O(log n) instead of O(n)
+    const OGRPreparedGeometryUniquePtr prepared(OGRCreatePreparedGeometry(OGRGeometry::ToHandle(coverage.get())));
+    auto intersects = [&](OGRPolygon& rect) {
+        return prepared ? OGRPreparedGeometryIntersects(prepared.get(), OGRGeometry::ToHandle(&rect))
+                        : coverage->Intersects(&rect);
+    };
+    auto contains = [&](OGRPolygon& rect) {
+        return prepared ? OGRPreparedGeometryContains(prepared.get(), OGRGeometry::ToHandle(&rect))
+                        : coverage->Contains(&rect);
+    };
 
-        // Clip the coverage to this tile row; only that piece needs per-tile tests
-        const OGRPolygon strip = makeRect(env.MinX, bottom, env.MaxX, top);
-        const std::unique_ptr<OGRGeometry> rowGeom(coverage->Intersection(&strip));
-        if (!rowGeom || rowGeom->IsEmpty()) {
-            continue;
-        }
-
-        OGREnvelope rowEnv;
-        rowGeom->getEnvelope(&rowEnv);
-        for (int x = column(rowEnv.MinX); x <= column(rowEnv.MaxX); x++) {
-            const double left = x * tileSize - grid.origin;
-            const OGRPolygon tile = makeRect(left, bottom, left + tileSize, top);
-            if (rowGeom->Intersects(&tile)) {
+    auto addRange = [&](int x0, int y0, int x1, int y1) {
+        for (int y = y0; y < y1; y++) {
+            for (int x = x0; x < x1; x++) {
                 QGCTile t;
                 t.x = x;
                 t.y = y;
@@ -363,7 +412,36 @@ QList<QGCTile> MissionTileCollector::tiles(const Options& opt) const
                 result.append(t);
             }
         }
-    }
+    };
+
+    // Quadtree over tile index ranges [x0, x1) x [y0, y1): blocks outside the coverage are
+    // dropped and blocks fully inside it are taken whole, so only boundary tiles are tested
+    // individually. Cost scales with the coverage outline, not with its bounding box.
+    std::function<void(int, int, int, int)> visit = [&](int x0, int y0, int x1, int y1) {
+        OGRPolygon block = makeRect(x0 * tileSize - grid.origin, grid.origin - y1 * tileSize,
+                                          x1 * tileSize - grid.origin, grid.origin - y0 * tileSize);
+        if (!intersects(block)) {
+            return;
+        }
+        if ((x1 - x0 == 1 && y1 - y0 == 1) || contains(block)) {
+            addRange(x0, y0, x1, y1);
+            return;
+        }
+        if (x1 - x0 >= y1 - y0) {
+            const int xm = x0 + (x1 - x0) / 2;
+            visit(x0, y0, xm, y1);
+            visit(xm, y0, x1, y1);
+        } else {
+            const int ym = y0 + (y1 - y0) / 2;
+            visit(x0, y0, x1, ym);
+            visit(x0, ym, x1, y1);
+        }
+    };
+    visit(column(env.MinX), row(env.MaxY), column(env.MaxX) + 1, row(env.MinY) + 1);
+
+    std::sort(result.begin(), result.end(), [](const QGCTile& a, const QGCTile& b) {
+        return (a.y != b.y) ? a.y < b.y : a.x < b.x;
+    });
     return result;
 }
 
