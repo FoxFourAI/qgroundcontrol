@@ -253,7 +253,7 @@ void FoxFourPlugin::paletteOverride(const QString& colorName, QGCPalette::Palett
         colorInfo[QGCPalette::Light][QGCPalette::ColorGroupDisabled] = QColor("#F4F6F8");
         colorInfo[QGCPalette::Light][QGCPalette::ColorGroupEnabled] = QColor("#F07005");
         colorInfo[QGCPalette::Dark][QGCPalette::ColorGroupDisabled] = QColor("#2E343A");
-        colorInfo[QGCPalette::Dark][QGCPalette::ColorGroupEnabled] = QColor("#FFD23A");
+        colorInfo[QGCPalette::Dark][QGCPalette::ColorGroupEnabled] = QColor("#F07005");
     } else if (colorName == QStringLiteral("buttonHighlightText")) {
         colorInfo[QGCPalette::Light][QGCPalette::ColorGroupDisabled] = QColor("#17191C");
         colorInfo[QGCPalette::Light][QGCPalette::ColorGroupEnabled] = QColor("#FFFFFF");

@@ -39,6 +39,7 @@ public:
     Q_INVOKABLE void rebootOnboardComputers();
     Q_INVOKABLE void setEK3Source(int index);
     Q_INVOKABLE void setServo(int servo, int value);
+    Q_INVOKABLE void sendExternalPositionEstimate(const QGeoCoordinate& coords);
     MapMatching* mapMatching() {return _mapMatching;}
     bool isDropper() { return _isDropper; }
     OnboardComputersManager* onboardComputersManager();

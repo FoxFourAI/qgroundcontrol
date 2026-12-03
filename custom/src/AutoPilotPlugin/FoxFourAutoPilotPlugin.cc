@@ -81,6 +81,12 @@ void FoxFourAutoPilotPlugin::setServo(int servo, int value) {
                              value);
 }
 
+void FoxFourAutoPilotPlugin::sendExternalPositionEstimate(const QGeoCoordinate& coords) {
+    _vehicle->sendMavCommand(_vehicle->defaultComponentId(), MAV_CMD_EXTERNAL_POSITION_ESTIMATE, false,
+                             0, 0, 0, 0,
+                             coords.latitude(), coords.longitude());
+}
+
 OnboardComputersManager* FoxFourAutoPilotPlugin::onboardComputersManager() { return _onboardComputersMngr; }
 
 
