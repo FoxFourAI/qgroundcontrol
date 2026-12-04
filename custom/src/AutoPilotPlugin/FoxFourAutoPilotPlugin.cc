@@ -36,6 +36,7 @@ FoxFourAutoPilotPlugin::FoxFourAutoPilotPlugin(Vehicle* vehicle, QObject* parent
     _computerStatus = new StatusHandler(vehicle, this);
     _dialectHandler = new VGMDialect(vehicle, this, this);
     _ftpCompMgr = new FtpComponentManager(vehicle, this);
+    _ekfStatus = new EKFStatusReportHandler(vehicle, this);
     _dialectHandler->setupTriggerSignals();
     emit childsCreated();
     auto cameraMgr = vehicle->cameraManager();

@@ -81,8 +81,6 @@ Item {
         }
     }
 
-
-
     FlyViewBottomRightRowLayout {
         id:                 bottomRightRowLayout
         anchors.bottom:     parent.bottom
