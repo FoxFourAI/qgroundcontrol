@@ -11,6 +11,7 @@
 #include "StatusHandler/StatusHandler.h"
 #include "Dialect/VGMDialect.h"
 #include "FtpComponentManager/FtpComponentManager.h"
+#include "AoaSsaHandler/AoaSsaHandler.h"
 
 class Vehicle;
 class FoxFourCameraControl;
@@ -29,6 +30,7 @@ class FoxFourAutoPilotPlugin : public APMAutoPilotPlugin {
     Q_PROPERTY(StatusHandler* computerStatus MEMBER _computerStatus NOTIFY childsCreated)
     Q_PROPERTY(VGMDialect* dialectHandler MEMBER _dialectHandler NOTIFY childsCreated)
     Q_PROPERTY(FtpComponentManager* ftpCompMgr MEMBER _ftpCompMgr NOTIFY childsCreated)
+    Q_PROPERTY(AoaSsaHandler* aoaSsaHandler MEMBER _aoaSsaHandler NOTIFY childsCreated)
 public:
     explicit FoxFourAutoPilotPlugin(Vehicle* vehicle, QObject* parent = nullptr);
     ~FoxFourAutoPilotPlugin();
@@ -72,5 +74,6 @@ private:
     QMetaObject::Connection _cameraConnection;
     VGMDialect* _dialectHandler = nullptr;
     FtpComponentManager *_ftpCompMgr = nullptr;
+    AoaSsaHandler *_aoaSsaHandler = nullptr;
 
 };

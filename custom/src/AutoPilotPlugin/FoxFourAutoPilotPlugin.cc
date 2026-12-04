@@ -34,8 +34,9 @@ FoxFourAutoPilotPlugin::FoxFourAutoPilotPlugin(Vehicle* vehicle, QObject* parent
     _vioTrajectory = new VioTrajectoryPoints(vehicle,this);
     _configurator = new CopterConfigurator(vehicle,this);
     _computerStatus = new StatusHandler(vehicle, this);
-    _dialectHandler = new VGMDialect(vehicle, this, this);
     _ftpCompMgr = new FtpComponentManager(vehicle, this);
+    _aoaSsaHandler = new AoaSsaHandler(vehicle, this);
+    _dialectHandler = new VGMDialect(vehicle, this, this);
     _dialectHandler->setupTriggerSignals();
     emit childsCreated();
     auto cameraMgr = vehicle->cameraManager();
