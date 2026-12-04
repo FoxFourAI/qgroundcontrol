@@ -74,6 +74,8 @@ Item {
         value: activeGroup.heading.value
     }
 
+
+
     OSDRoll{
         id: roll
         visible:_settings.hudRoll.value
@@ -159,5 +161,16 @@ Item {
         heading: activeGroup.heading.value
         roll: activeGroup.roll.value
         pitch: activeGroup.pitch.value
+    }
+
+    OSDFPI {
+        visible: _settings.hudFpi.value
+        color: _settings.fpiColor.value
+        property var aoaSsaHandler: _activeVehicle.autopilotPlugin.aoaSsaHandler
+        anchors.fill: parent
+        cam: cameraModel
+        radius: ScreenTools.defaultFontPixelWidth * 2
+        aoa: aoaSsaHandler.aoa
+        ssa: aoaSsaHandler.ssa
     }
 }
