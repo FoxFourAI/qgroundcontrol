@@ -11,7 +11,6 @@ FtpComponentManager::FtpComponentManager(Vehicle *vehicle, QObject *parent) :
 {
     FTPManager *mgr = _vehicle->ftpManager();
     connect(mgr, &FTPManager::downloadComplete, this, [=](const QString& file, const QString& errorMsg) {
-        qDebug() << "downloaded: " << file << " error:" << errorMsg;
         if (!errorMsg.isEmpty()) {
             QGC::showAppMessage("Fail to download file " + file + " via FTP: " + errorMsg, "FTP Error!");
         }
