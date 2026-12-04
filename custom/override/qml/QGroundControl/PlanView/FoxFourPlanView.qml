@@ -347,6 +347,7 @@ Item {
 
             // Add lines between waypoints
             MissionLineView {
+                id: lineView
                 showSpecialVisual: _missionController.isROIBeginCurrentItem
                 model: _missionController.simpleFlightPathSegments
                 opacity: _editingLayer == _layerMission ? 1 : editorMap._nonInteractiveOpacity
@@ -448,8 +449,7 @@ Item {
                     z:          QGroundControl.zOrderWaypointLines - 1   // under the mission line
                     line.width: editorMap.corridorWidthPx
                     line.color: editorMap.corridorColor
-                    path:       (object && object.coordinate1.isValid && object.coordinate2.isValid)
-                                ? [object.coordinate1, object.coordinate2] : []
+                    path:       lineView.calcMissionLinePath(object)
                 }
             }
 
@@ -1006,7 +1006,9 @@ Item {
             }
 
             QGCLabel {
-                text: qsTr("%1 tiles, ~%2").arg(missionTilesPanel.tileController.tileCountStr).arg(missionTilesPanel.tileController.tileSizeStr)
+                text: missionTilesPanel.tileController.calculating
+                      ? qsTr("Calculating...")
+                      : qsTr("%1 tiles, ~%2").arg(missionTilesPanel.tileController.tileCountStr).arg(missionTilesPanel.tileController.tileSizeStr)
             }
 
             QGCButton {

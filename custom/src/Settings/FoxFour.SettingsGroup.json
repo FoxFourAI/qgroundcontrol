@@ -138,6 +138,17 @@
             "keywords":"HUD opacity"
         },
         {
+            "name": "exposureMultiplier",
+            "shortDesc": "Shortcut exposure multiplier",
+            "type": "float",
+            "default": 1,
+            "increment": 1,
+            "min":1,
+            "max":5,
+            "label": "Exposure multiplier",
+            "keywords":"exposure shortcuts"
+        },
+        {
             "name": "hudColor",
             "shortDesc": "Color of the HUD",
             "type": "string",

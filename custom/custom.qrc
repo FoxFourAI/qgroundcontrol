@@ -56,6 +56,7 @@
         <file alias="QGroundControl/Controls/QGCFileDialog.qml">override/qml/QGroundControl/QmlControls/FoxFourQGCFileDialog.qml</file>
         <!--Flight Map-->
         <file alias="QGroundControl/FlightMap/Widgets/PhotoVideoControl.qml">override/qml/QGroundControl/FlightMap/Widgets/FoxFourPhotoVideoControl.qml</file>
+        <file alias="QGroundControl/FlightMap/MapItems/MissionLineView.qml">override/qml/QGroundControl/FlightMap/MapItems/FoxFourMissionLineView.qml</file>
         <!--App Settings-->
         <file alias="QGroundControl/AppSettings/VideoSettings.qml">override/qml/QGroundControl/AppSettings/FoxFourVideoSettings.qml</file>
         <file alias="QGroundControl/AppSettings/OfflineMapSettings.qml">override/qml/QGroundControl/AppSettings/FoxFourOfflineMapSettings.qml</file>

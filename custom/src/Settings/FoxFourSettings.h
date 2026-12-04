@@ -29,6 +29,7 @@ public:
     DEFINE_SETTINGFACT(videoToolBarOverlap)
     DEFINE_SETTINGFACT(directVGM)
     DEFINE_SETTINGFACT(disableVehicleTracking)
+    DEFINE_SETTINGFACT(exposureMultiplier)
     //OSD part
     DEFINE_SETTINGFACT(hudVisible)
     DEFINE_SETTINGFACT(hudOpacity)

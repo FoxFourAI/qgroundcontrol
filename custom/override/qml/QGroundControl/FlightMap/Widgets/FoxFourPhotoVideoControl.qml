@@ -502,7 +502,7 @@ Rectangle {
                         flow:   GridLayout.TopToBottom
                         rows:   dynamicRows + _camera.activeSettings.length
 
-                        property int dynamicRows: 11
+                        property int dynamicRows: 12
 
                         // First column
                         QGCLabel {
@@ -564,6 +564,10 @@ Rectangle {
 
                         QGCLabel {
                             text:               qsTr("Video Toolbar Overlap")
+                        }
+
+                        QGCLabel {
+                            text:               qsTr("Exposure multiplier")
                         }
 
                         QGCLabel {
@@ -709,6 +713,11 @@ Rectangle {
                             checked:    _foxFourSettings.videoToolBarOverlap.rawValue
                             // visible:    _camera.hasVideoStream
                             onClicked:  _foxFourSettings.videoToolBarOverlap.rawValue = checked ? 1 : 0
+                        }
+
+                        FactTextField {
+                            Layout.fillWidth:   true
+                            fact:               _foxFourSettings.exposureMultiplier
                         }
 
                         QGCButton {
