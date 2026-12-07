@@ -58,12 +58,31 @@ Item {
             ctx.lineTo(b.x + half, b.y)
             ctx.stroke()
 
-            const ae = cam.boresightAzEl()
-            ctx.setLineDash([style.majorLineWidth])
-            ctx.beginPath()
-            cam.traceCurve(ctx, function(e) { return [ae.az, e] }, ae.el, 0, 32)
-            ctx.stroke()
-            ctx.setLineDash([])
+            // triangle lying on the horizon, pointing at it
+                const ae = cam.boresightAzEl()
+                const f = cam.localFrame(ae.az, 0)       // horizon point + tangent/normal there
+                if (!f || Math.abs(ae.el) < 3)
+                    return                               // horizon not visible at this azimuth
+
+                // f.n points "down" (ground side); come from the side the boresight is on
+                const dir = ae.el >= 0 ? f.n : f.n.times(-1)
+
+                const len = s                            // base -> tip
+                const wid = s                            // base width
+                const tip  = f.p
+                const base = tip.minus(dir.times(len))
+                const b1   = base.plus(f.t.times(wid / 2))
+                const b2   = base.minus(f.t.times(wid / 2))
+
+                ctx.save()
+                ctx.fillStyle = ctx.strokeStyle
+                ctx.beginPath()
+                ctx.moveTo(tip.x, tip.y)
+                ctx.lineTo(b1.x, b1.y)
+                ctx.lineTo(b2.x, b2.y)
+                ctx.closePath()
+                ctx.fill()
+                ctx.restore()
         }
 
         function drawPitchLadder(ctx) {
@@ -133,7 +152,7 @@ Item {
                 const e = f.p.plus(up.times(style.minorTickLength))
                 ctx.moveTo(f.p.x, f.p.y)
                 ctx.lineTo(e.x, e.y)
-                if (val % 90 === 0)
+                if (val % 30 === 0)
                     ctx.fillText(val.toFixed(0), e.x, e.y)
             }
             ctx.stroke()

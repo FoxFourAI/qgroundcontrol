@@ -13,6 +13,9 @@ OSDCanvas {
     readonly property real _D2R: Math.PI / 180
     property string color: "red"
 
+    Behavior on aoa {NumberAnimation{duration: 100; easing.type: Easing.Linear}}
+    Behavior on ssa {NumberAnimation{duration: 100; easing.type: Easing.Linear}}
+
     onColorChanged: requestPaint()
     onAoaChanged: requestPaint()
     onSsaChanged: requestPaint()
