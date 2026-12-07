@@ -28,7 +28,6 @@ class MissionTileController : public QObject
     Q_PROPERTY(bool    available    READ available    CONSTANT)   ///< false when built without GDAL/GEOS; hide the UI
     Q_PROPERTY(int     zoom         READ zoom         WRITE setZoom         NOTIFY optionsChanged)
     Q_PROPERTY(double  pathBuffer   READ pathBuffer   WRITE setPathBuffer   NOTIFY optionsChanged)   ///< metres, half-width of the corridor around the path
-    Q_PROPERTY(double  areaBuffer   READ areaBuffer   WRITE setAreaBuffer   NOTIFY optionsChanged)   ///< metres, margin around scan polygons
     Q_PROPERTY(int     tileCount    READ tileCount    NOTIFY tilesChanged)
     Q_PROPERTY(QString tileCountStr READ tileCountStr NOTIFY tilesChanged)
     Q_PROPERTY(QString tileSizeStr  READ tileSizeStr  NOTIFY tilesChanged)
@@ -51,10 +50,8 @@ public:
     static bool available() { return MissionTileCollector::isAvailable(); }
     int    zoom()    const { return _options.zoom; }
     double pathBuffer() const { return _options.pathBufferM; }
-    double areaBuffer() const { return _options.areaBufferM; }
     void   setZoom(int zoom);
     void   setPathBuffer(double meters);
-    void   setAreaBuffer(double meters);
     QString mapType() const { return _mapType;}
     void setMapType(const QString& newType);
 

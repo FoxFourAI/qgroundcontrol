@@ -141,10 +141,10 @@
             "name": "exposureMultiplier",
             "shortDesc": "Shortcut exposure multiplier",
             "type": "float",
-            "default": 1,
-            "increment": 1,
+            "default": 1.62,
+            "increment": 0.01,
             "min":1,
-            "max":5,
+            "max":10,
             "label": "Exposure multiplier",
             "keywords":"exposure shortcuts"
         },

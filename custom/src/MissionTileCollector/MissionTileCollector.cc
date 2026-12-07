@@ -353,7 +353,7 @@ std::unique_ptr<OGRGeometry> MissionTileCollector::_coverage(const Options& opt,
         auto area = std::make_unique<OGRPolygon>();
         area->addRing(&ring);
         // Buffer() also repairs self-intersecting polygons
-        addPart(std::move(area), opt.areaBufferM);
+        addPart(std::move(area), opt.pathBufferM);
     }
 
     if (parts.IsEmpty()) {

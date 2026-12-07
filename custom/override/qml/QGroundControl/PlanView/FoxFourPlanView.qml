@@ -910,6 +910,35 @@ Item {
         onProviderChanged: tileController.mapType = provider + " " + type
         onTypeChanged:     tileController.mapType = provider + " " + type
 
+        // Highest mission item height above home; re-evaluates when items or their altitudes change
+        readonly property real maxMissionHeight: {
+            var items = _missionController.visualItems
+            if (!items) {
+                return 0
+            }
+            var homeAlt = _missionController.plannedHomePosition.altitude
+            var maxHeight = 0
+            for (var i = 0; i < items.count; i++) {
+                var item = items.get(i)
+                var heights = []
+                if (item.isSimpleItem) {
+                    if (item.specifiesAltitude) {
+                        heights.push(item.altitude.rawValue)
+                    }
+                } else if (!isNaN(homeAlt)) {
+                    // Complex items (survey, landing...) only expose AMSL altitudes
+                    heights.push(item.amslEntryAlt - homeAlt, item.amslExitAlt - homeAlt)
+                }
+                for (var j = 0; j < heights.length; j++) {
+                    if (!isNaN(heights[j])) {
+                        maxHeight = Math.max(maxHeight, heights[j])
+                    }
+                }
+            }
+            return maxHeight
+        }
+        readonly property real minPathWidth: Math.ceil(maxMissionHeight * 2.5)
+
         // Recalculate the estimate when the mission or the options change
         function refresh() { tileController.calculate(_missionController) }
 
@@ -999,9 +1028,16 @@ Item {
 
                 QGCLabel { text: qsTr("Path width (m)") }
                 SpinBox {
-                    from: 0; to: 5000; stepSize: 50
+                    from: 0; to: 10000; stepSize: 250
                     value:          missionTilesPanel.tileController.pathBuffer
                     onValueModified: missionTilesPanel.tileController.pathBuffer = value
+                }
+
+                QGCLabel {
+                    Layout.columnSpan: 2
+                    text:  qsTr("Desired path width for : %1 m ").arg(missionTilesPanel.minPathWidth)
+                    color: qgcPal.warningText
+                    visible: missionTilesPanel.tileController.pathBuffer < missionTilesPanel.minPathWidth
                 }
             }
 

@@ -43,17 +43,6 @@ void MissionTileController::setPathBuffer(double meters)
     }
 }
 
-void MissionTileController::setAreaBuffer(double meters)
-{
-    meters = qMax(0.0, meters);
-    if (!qFuzzyCompare(meters, _options.areaBufferM)) {
-        _options.areaBufferM = meters;
-        emit optionsChanged();
-    }
-}
-
-
-
 QString MissionTileController::tileCountStr() const
 {
     return QGC::numberToString(static_cast<quint64>(_tiles.size()));

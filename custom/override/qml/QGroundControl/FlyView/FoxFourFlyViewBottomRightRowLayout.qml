@@ -70,7 +70,7 @@ ColumnLayout {
                         model: [{name: "X", value: _activeVehicle.vibration.xAxis.rawValue},
                                 {name: "Y", value: _activeVehicle.vibration.yAxis.rawValue},
                                 {name: "Z", value: _activeVehicle.vibration.zAxis.rawValue}]
-                        delegate:ValueIndicator {
+                        delegate:ValueBar {
                             required property var modelData
                             min: 0
                             max: 90
@@ -79,6 +79,23 @@ ColumnLayout {
                                 {value: 90, color: qgcPal.colorRed}]
                             value: modelData.value
                             name: qsTr(modelData.name + "\n" + value.toFixed(1))
+                        }
+                    }
+                    Column {
+                        QGCLabel {
+                            text: qsTr("Clip count")
+                        }
+
+                        QGCLabel {
+                            text: qsTr("Accel 1: %1").arg(_activeVehicle.vibration.clipCount1.rawValue)
+                        }
+
+                        QGCLabel {
+                            text: qsTr("Accel 2: %1").arg(_activeVehicle.vibration.clipCount2.rawValue)
+                        }
+
+                        QGCLabel {
+                            text: qsTr("Accel 3: %1").arg(_activeVehicle.vibration.clipCount3.rawValue)
                         }
                     }
                 }
@@ -90,52 +107,13 @@ ColumnLayout {
                     onClicked: ekfLayout.visible = checked
                 }
 
-                ColumnLayout {
+                RowLayout {
                     id: ekfLayout
-
-                    //drawing flag bitmask as a grre/red text
-                    GridLayout {
-                        Layout.fillWidth: true
-                        property int flags: _ekfStatus.flags
-                        rows: 2
-                        columns: 6
-
-                        Repeater {
-                            model: [
-                                { label: "ATT",    bit: 1,     tip: "EKF_ATTITUDE" },
-                                { label: "VH",     bit: 2,     tip: "EKF_VELOCITY_HORIZ" },
-                                { label: "VV",     bit: 4,     tip: "EKF_VELOCITY_VERT" },
-                                { label: "PHREL",  bit: 8,     tip: "EKF_POS_HORIZ_REL" },
-                                { label: "PHABS",  bit: 16,    tip: "EKF_POS_HORIZ_ABS" },
-                                { label: "PVABS",  bit: 32,    tip: "EKF_POS_VERT_ABS" },
-                                { label: "PVAGL",  bit: 64,    tip: "EKF_POS_VERT_AGL" },
-                                { label: "CPM",    bit: 128,   tip: "EKF_CONST_POS_MODE" },
-                                { label: "PPHR",   bit: 256,   tip: "EKF_PRED_POS_HORIZ_REL" },
-                                { label: "PPHA",   bit: 512,   tip: "EKF_PRED_POS_HORIZ_ABS" },
-                                { label: "UNINIT", bit: 1024,  tip: "EKF_UNINITIALIZED" },
-                                { label: "GPSG",   bit: 32768, tip: "EKF_GPS_GLITCHING" }
-                            ]
-
-                            delegate: QGCLabel {
-                                required property var modelData
-
-                                text: qsTr(modelData.label)
-                                color: (parent.flags & modelData.bit) ? qgcPal.colorGreen : qgcPal.colorRed
-                                MouseArea {
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    ToolTip {
-                                        visible: parent.containsMouse
-                                        text: qsTr(modelData.tip)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
                     //indicators of the EKF variances
-                    RowLayout{
+                    GridLayout{
                         Layout.fillWidth: true
+                        columns: 3
+                        rows: 3
                         //due to live update ,we do not map this by model.
                         Repeater{
                             model:[ {name: "Vel"  , value: _ekfStatus.velocity },
@@ -144,10 +122,42 @@ ColumnLayout {
                                     {name: "Comp" , value: _ekfStatus.compass },
                                     {name: "TAlt" , value: _ekfStatus.terrainAlt },
                                     {name: "ASpd" , value: _ekfStatus.airspeed },]
-                            delegate: ValueIndicator {
+                            delegate: ValueBar {
                                 required property var modelData
                                 name: modelData.name + "\n" + value.toFixed(1)
                                 value: modelData.value
+                            }
+                        }
+                    }
+                    //drawing flag bitmask as a grre/red text
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        property int flags: _ekfStatus.flags
+                        // spacing: 0
+
+                        Repeater {
+                            model: [
+                                { label: "ATTITUDE",          bit: 1},
+                                { label: "VELOCITY_HORIZ",    bit: 2},
+                                { label: "VELOCITY_VERT",     bit: 4},
+                                { label: "POS_HORIZ_REL",     bit: 8},
+                                { label: "POS_HORIZ_ABS",     bit: 16},
+                                { label: "POS_VERT_ABS",      bit: 32},
+                                { label: "POS_VERT_AGL",      bit: 64},
+                                { label: "CONST_POS_MODE",    bit: 12},
+                                { label: "PRED_POS_HORIZ_REL",bit: 256},
+                                { label: "PRED_POS_HORIZ_ABS",bit: 512},
+                                { label: "UNINITIALIZED",     bit: 1024},
+                                { label: "GPS_GLITCHING",     bit: 32768}
+                            ]
+
+                            delegate: QGCLabel {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                font.pointSize: ScreenTools.smallFontPointSize
+                                font.bold: true
+                                text: qsTr(modelData.label)
+                                color: (parent.flags & modelData.bit) ? qgcPal.colorGreen : qgcPal.colorRed
                             }
                         }
                     }

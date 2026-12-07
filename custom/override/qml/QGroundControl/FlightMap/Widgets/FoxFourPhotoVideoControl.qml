@@ -715,9 +715,10 @@ Rectangle {
                             onClicked:  _foxFourSettings.videoToolBarOverlap.rawValue = checked ? 1 : 0
                         }
 
-                        FactTextField {
+                        FactSlider {
                             Layout.fillWidth:   true
                             fact:               _foxFourSettings.exposureMultiplier
+                            majorTickStepSize: 1
                         }
 
                         QGCButton {
