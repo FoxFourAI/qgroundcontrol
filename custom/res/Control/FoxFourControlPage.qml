@@ -165,23 +165,31 @@ Item {
                             id: bitrateAutoConfigSlider
                             Layout.fillWidth: true
                             property int optimalKbps: -1
+                            property string optimalKbpsStr: ""
                             fact: control._settings.bitrateAutoConfigure
                             onCheckedChanged: {
+                                calculateOptimal()
                                 if (!checked || optimalKbps === -1) {
+                                    text = "Auto"
                                     return
                                 }
+                                text = optimalKbpsStr
                                 let bps = bitrateGroup.fromKbps(optimalKbps)
                                 control._settings.bitrateMin.value = Math.round(bps * 0.8)
                                 control._settings.bitrateMax.value = Math.round(bps * 1.2)
                                 _camera.bitrate.value = bps
                             }
 
-                            Component.onCompleted: calculateOptimal()
+                            Component.onCompleted: {
+                                calculateOptimal()
+                                text = checked ? optimalKbpsStr : "Auto"
+                            }
                             function calculateOptimal() {
                                 let streamInstance = _camera.currentStreamInstance
                                 if (!streamInstance) {
-                                    text = "No video stream detected!"
-                                    return -1;
+                                    optimalKbps = -1
+                                    optimalKbpsStr = "No video detected!"
+                                    return
                                 }
                                 //value for H265 codec
                                 let BPP = 0.07
@@ -192,7 +200,7 @@ Item {
                                 let res = streamInstance.resolution
                                 let fps = streamInstance.framerate
                                 optimalKbps = Math.round(bitrateGroup.toKbps(res.width * res.height * fps * BPP))
-                                text = qsTr("%1x%2@%3: %4 kbps")
+                                optimalKbpsStr = qsTr("%1x%2@%3: %4 kbps")
                                             .arg(res.width)
                                             .arg(res.height)
                                             .arg(fps)
