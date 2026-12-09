@@ -206,7 +206,7 @@
             "shortDesc": "Color of the Flight Path Indicator",
             "type": "string",
             "default": "#FF0000",
-            "label": "Color",
+            "label": "FPI Color",
             "keywords":"FPI color"
         }
     ]
