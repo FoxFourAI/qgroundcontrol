@@ -12,6 +12,7 @@
 #include "Dialect/VGMDialect.h"
 #include "FtpComponentManager/FtpComponentManager.h"
 #include "AoaSsaHandler/AoaSsaHandler.h"
+#include "EKFStatusReportHandler/EKFStatusReportHandler.h"
 
 class Vehicle;
 class FoxFourCameraControl;
@@ -31,6 +32,7 @@ class FoxFourAutoPilotPlugin : public APMAutoPilotPlugin {
     Q_PROPERTY(VGMDialect* dialectHandler MEMBER _dialectHandler NOTIFY childsCreated)
     Q_PROPERTY(FtpComponentManager* ftpCompMgr MEMBER _ftpCompMgr NOTIFY childsCreated)
     Q_PROPERTY(AoaSsaHandler* aoaSsaHandler MEMBER _aoaSsaHandler NOTIFY childsCreated)
+    Q_PROPERTY(EKFStatusReportHandler* ekfStatus MEMBER _ekfStatus NOTIFY childsCreated)
 public:
     explicit FoxFourAutoPilotPlugin(Vehicle* vehicle, QObject* parent = nullptr);
     ~FoxFourAutoPilotPlugin();
@@ -41,6 +43,7 @@ public:
     Q_INVOKABLE void rebootOnboardComputers();
     Q_INVOKABLE void setEK3Source(int index);
     Q_INVOKABLE void setServo(int servo, int value);
+    Q_INVOKABLE void sendExternalPositionEstimate(const QGeoCoordinate& coords);
     MapMatching* mapMatching() {return _mapMatching;}
     bool isDropper() { return _isDropper; }
     OnboardComputersManager* onboardComputersManager();
@@ -62,6 +65,7 @@ private:
     bool _isDropper = false;
     bool _exposureAvailable = false;
     EKSources* _ekSources = nullptr;
+    EKFStatusReportHandler* _ekfStatus = nullptr;
     ButtonList* _buttonList = nullptr;
     MapMatching* _mapMatching = nullptr;
     VioTrajectoryPoints* _vioTrajectory = nullptr;

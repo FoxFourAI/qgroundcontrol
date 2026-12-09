@@ -37,6 +37,7 @@ FoxFourAutoPilotPlugin::FoxFourAutoPilotPlugin(Vehicle* vehicle, QObject* parent
     _ftpCompMgr = new FtpComponentManager(vehicle, this);
     _aoaSsaHandler = new AoaSsaHandler(vehicle, this);
     _dialectHandler = new VGMDialect(vehicle, this, this);
+    _ekfStatus = new EKFStatusReportHandler(vehicle, this);
     _dialectHandler->setupTriggerSignals();
     emit childsCreated();
     auto cameraMgr = vehicle->cameraManager();
@@ -80,6 +81,12 @@ void FoxFourAutoPilotPlugin::setEK3Source(int index) {
 void FoxFourAutoPilotPlugin::setServo(int servo, int value) {
     _vehicle->sendMavCommand(_vehicle->defaultComponentId(), MAV_CMD_DO_SET_SERVO, false, servo,
                              value);
+}
+
+void FoxFourAutoPilotPlugin::sendExternalPositionEstimate(const QGeoCoordinate& coords) {
+    _vehicle->sendMavCommandInt(_vehicle->defaultComponentId(), MAV_CMD_EXTERNAL_POSITION_ESTIMATE,MAV_FRAME_GLOBAL, false,
+                                0, 0, std::nan(""), 0,
+                                coords.latitude(), coords.longitude(), std::nan(""));
 }
 
 OnboardComputersManager* FoxFourAutoPilotPlugin::onboardComputersManager() { return _onboardComputersMngr; }

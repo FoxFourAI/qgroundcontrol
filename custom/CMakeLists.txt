@@ -84,6 +84,7 @@ qgc_set_qt_resource_alias(
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDHorizon.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDFPI.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/CameraModel.qml
+        ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyView/ValueBar.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/ValueHistory.qml
     )
 
@@ -111,6 +112,7 @@ qt_add_qml_module(FoxFourModule
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDHorizon.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDFPI.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/CameraModel.qml
+        ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyView/ValueBar.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/ValueHistory.qml
     NO_PLUGIN
     SOURCES
@@ -179,6 +181,8 @@ set(CUSTOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector/MissionTileController.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AoaSsaHandler/AoaSsaHandler.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AoaSsaHandler/AoaSsaHandler.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/EKFStatusReportHandler/EKFStatusReportHandler.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/EKFStatusReportHandler/EKFStatusReportHandler.cpp
     CACHE INTERNAL "adding custom sources" FORCE
 )
 

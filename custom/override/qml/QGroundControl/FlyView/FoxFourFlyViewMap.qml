@@ -880,6 +880,15 @@ FlightMap {
                     }
 
                     QGCButton {
+                        Layout.fillWidth:  true
+                        text:              qsTr("I am here")
+                        onClicked: {
+                            mapClickDropPanel.close()
+                            _activeVehicle.autopilotPlugin.sendExternalPositionEstimate(mapClickCoord)
+                        }
+                    }
+
+                    QGCButton {
                         Layout.fillWidth:   true
                         text:               qsTr("Set estimated UAV position to VIO")
                         visible:            true // TODO: make visible only on onboard_computer present

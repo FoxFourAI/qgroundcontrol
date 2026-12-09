@@ -109,9 +109,14 @@ void FoxFourCameraControl::_connectFact([[maybe_unused]] int componentId, Fact* 
         _minZoomFact = fact;
         emit minZoomLevelChanged();
     }
+
+    if(fact->name() == "VID_OUT_UDP_BTRT" && _bitrateFact == nullptr) {
+        _bitrateFact = fact;
+        emit bitrateChanged();
+    }
 }
 
-//Fetching facts on initialize complete, because simetimes camera can be created after all parameters are loaded.
+//Fetching facts on initialize complete, because sometimes camera can be created after all parameters are loaded.
 void FoxFourCameraControl::_fetchFacts()
 {
     auto pm=_vehicle->parameterManager();
@@ -122,6 +127,9 @@ void FoxFourCameraControl::_fetchFacts()
     }
     if(pm->parameterExists(vgmId, "VID_ZOOM_MIN")) {
         _connectFact(vgmId, pm->getParameter(vgmId, "VID_ZOOM_MIN"));
+    }
+    if(pm->parameterExists(vgmId, "VID_OUT_UDP_BTRT")) {
+        _connectFact(vgmId, pm->getParameter(vgmId, "VID_OUT_UDP_BTRT"));
     }
 }
 

@@ -1,5 +1,6 @@
 #include "MissionTileController.h"
 
+#include <QtConcurrent/QtConcurrentRun>
 #include <QtCore/QDateTime>
 
 #include "FlightMapSettings.h"
@@ -16,6 +17,12 @@ QGC_LOGGING_CATEGORY(MissionTileControllerLog, "FoxFour.MissionTileController")
 MissionTileController::MissionTileController(QObject* parent)
     : QObject(parent)
 {
+    connect(&_watcher, &QFutureWatcher<Result>::finished, this, &MissionTileController::_onCalculated);
+}
+
+MissionTileController::~MissionTileController()
+{
+    _watcher.waitForFinished();
 }
 
 void MissionTileController::setZoom(int zoom)
@@ -36,17 +43,6 @@ void MissionTileController::setPathBuffer(double meters)
     }
 }
 
-void MissionTileController::setAreaBuffer(double meters)
-{
-    meters = qMax(0.0, meters);
-    if (!qFuzzyCompare(meters, _options.areaBufferM)) {
-        _options.areaBufferM = meters;
-        emit optionsChanged();
-    }
-}
-
-
-
 QString MissionTileController::tileCountStr() const
 {
     return QGC::numberToString(static_cast<quint64>(_tiles.size()));
@@ -63,31 +59,58 @@ QString MissionTileController::_currentMapType()
     return settings->mapProvider()->rawValue().toString() + QStringLiteral(" ") + settings->mapType()->rawValue().toString();
 }
 
+MissionTileController::Result MissionTileController::_compute(const MissionTileCollector& collector,
+                                                             const MissionTileCollector::Options& opt)
+{
+    Result result;
+    if (!collector.isEmpty()) {
+        result.tiles = collector.tiles(opt);
+        result.bounds = MissionTileCollector::tileBounds(result.tiles);
+    }
+    return result;
+}
+
+void MissionTileController::_setResult(const Result& result)
+{
+    _tiles = result.tiles;
+    _topLeft = result.bounds.topLeft();
+    _bottomRight = result.bounds.bottomRight();
+
+    qCDebug(MissionTileControllerLog) << "Mission tiles:" << _tiles.size() << "map:" << _mapType
+                                      << "zoom:" << _options.zoom;
+    emit tilesChanged();
+}
+
 void MissionTileController::calculate(MissionController* missionController)
 {
-    _tiles.clear();
-    _topLeft = QGeoCoordinate();
-    _bottomRight = QGeoCoordinate();
-
     if (!available()) {
-        emit tilesChanged();
+        _setResult({});
         return;
     }
 
-    MissionTileCollector collector;
-    collector.addFromMission(missionController);
-
-    if (!collector.isEmpty()) {
-        MissionTileCollector::Options opt = _options;
-        _tiles = collector.tiles(opt);
-        const QGeoRectangle bounds = MissionTileCollector::tileBounds(_tiles);
-        _topLeft = bounds.topLeft();
-        _bottomRight = bounds.bottomRight();
+    if (_watcher.isRunning()) {
+        // Coalesce: recompute once with the latest mission when the running job finishes
+        _pendingController = missionController;
+        return;
     }
 
-    qCDebug(MissionTileControllerLog) << "Mission tiles:" << _tiles.size() << "map:" << _mapType
-                                      << "zoom:" << _options.zoom << "-";
-    emit tilesChanged();
+    // Reading the mission touches QObjects, so collect on this thread; the geometry work runs on the pool
+    MissionTileCollector collector;
+    collector.addFromMission(missionController);
+    _watcher.setFuture(QtConcurrent::run(&MissionTileController::_compute, collector, _options));
+    emit calculatingChanged();
+}
+
+void MissionTileController::_onCalculated()
+{
+    _setResult(_watcher.result());
+
+    if (MissionController* const pending = _pendingController.data()) {
+        _pendingController.clear();
+        calculate(pending);
+        return;
+    }
+    emit calculatingChanged();
 }
 
 bool MissionTileController::startDownload(MissionController* missionController, const QString& name)
@@ -98,7 +121,11 @@ bool MissionTileController::startDownload(MissionController* missionController, 
     }
 
     const QString mapType = (UrlFactory::getQtMapIdFromProviderType(_mapType) >= 0) ? _mapType : _currentMapType();
-    calculate(missionController);
+
+    // Synchronous: the download must use the tiles of the mission as it is right now
+    MissionTileCollector collector;
+    collector.addFromMission(missionController);
+    _setResult(_compute(collector, _options));
     if (_tiles.isEmpty()) {
         qCWarning(MissionTileControllerLog) << "Mission has no coordinates, nothing to download";
         return false;
