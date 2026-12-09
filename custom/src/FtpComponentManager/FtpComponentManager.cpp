@@ -3,13 +3,18 @@
 #include "FTPManager.h"
 #include "FTPController.h"
 #include "AppMessages.h"
+#include "AppMessages.h"
 
 FtpComponentManager::FtpComponentManager(Vehicle *vehicle, QObject *parent) :
                                     QObject(parent),
                                     _vehicle(vehicle)
 {
     FTPManager *mgr = _vehicle->ftpManager();
-    connect(mgr, &FTPManager::downloadComplete, this, [=](const QString& file, const QString& errorMsg){qDebug() << "downloaded: " << file << " error:" << errorMsg;});
+    connect(mgr, &FTPManager::downloadComplete, this, [=](const QString& file, const QString& errorMsg) {
+        if (!errorMsg.isEmpty()) {
+            QGC::showAppMessage("Fail to download file " + file + " via FTP: " + errorMsg, "FTP Error!");
+        }
+    });
     connect(mgr, &FTPManager::uploadComplete, this, &FtpComponentManager::uploadFinishHandle);
     connect(mgr, &FTPManager::deleteComplete, this, [=](const QString& file, const QString& errorMsg){qDebug() << "deleted: " << file << " error:" << errorMsg;});
     connect(mgr, &FTPManager::listDirectoryComplete, this, [=](const QStringList& dirList, const QString& errorMsg){qDebug() << "list available: " << dirList << "and error is: " << errorMsg;});

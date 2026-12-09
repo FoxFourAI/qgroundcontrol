@@ -219,12 +219,12 @@ ApplicationWindow {
             description: "Exposure Up"
             sequence: "Ctrl+E"
             action: function () {
-                let goldenRatio = 1.61803398875
+                let expMultiplier = QGroundControl.settingsManager.foxFourSettings.exposureMultiplier.value
                 let compId = globalShortcuts.currentComputerId
                 let paramSetter = globalShortcuts.parameterSetter
                 let exposure = Math.floor(paramSetter.getParameter(
                                               compId, "CAM_EXPOSURE"))
-                let newExposure = Math.ceil(exposure * goldenRatio)
+                let newExposure = Math.ceil(exposure * expMultiplier)
                 if (newExposure > 20000) {
                     return
                 }
@@ -237,12 +237,12 @@ ApplicationWindow {
             description: "Exposure Down"
             sequence: "Ctrl+Shift+E"
             action: function () {
-                let goldenRatio = 1.61803398875
+                let expMultiplier = QGroundControl.settingsManager.foxFourSettings.exposureMultiplier.value
                 let compId = globalShortcuts.currentComputerId
                 let paramSetter = globalShortcuts.parameterSetter
                 let exposure = Math.floor(paramSetter.getParameter(
                                               compId, "CAM_EXPOSURE"))
-                let newExposure = Math.ceil(exposure / goldenRatio)
+                let newExposure = Math.ceil(exposure / expMultiplier)
                 if (newExposure < 0) {
                     return
                 }

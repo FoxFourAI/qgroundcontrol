@@ -340,6 +340,15 @@ RowLayout {
                         }
                     }
                 }
+
+                QGCDelayButton {
+                    Layout.fillWidth: true
+                    text: qsTr("Reboot VGM")
+                    onClicked: {
+                        f4CompStatusGroup.app.rebootOnboardComputers()
+                    }
+                }
+
                 Timer{
                     id: rebootTimer
                     interval: 1000

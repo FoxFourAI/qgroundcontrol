@@ -441,6 +441,8 @@ Rectangle {
             //     }
             // }
 
+
+
             ColumnLayout {
                 width: ScreenTools.defaultFontPixelWidth * 10
                 id:                 trackingControls
@@ -502,7 +504,7 @@ Rectangle {
                         flow:   GridLayout.TopToBottom
                         rows:   dynamicRows + _camera.activeSettings.length
 
-                        property int dynamicRows: 11
+                        property int dynamicRows: 12
 
                         // First column
                         QGCLabel {
@@ -564,6 +566,10 @@ Rectangle {
 
                         QGCLabel {
                             text:               qsTr("Video Toolbar Overlap")
+                        }
+
+                        QGCLabel {
+                            text:               qsTr("Exposure multiplier")
                         }
 
                         QGCLabel {
@@ -711,6 +717,12 @@ Rectangle {
                             onClicked:  _foxFourSettings.videoToolBarOverlap.rawValue = checked ? 1 : 0
                         }
 
+                        FactSlider {
+                            Layout.fillWidth:   true
+                            fact:               _foxFourSettings.exposureMultiplier
+                            majorTickStepSize: 1
+                        }
+
                         QGCButton {
                             Layout.fillWidth:   true
                             text:               qsTr("Reset")
@@ -775,6 +787,8 @@ Rectangle {
                 font.pointSize:     ScreenTools.smallFontPointSize
             }
 
+
+
             Timer{
                 property int elapsed: 0
                 property int timeout: 3000
@@ -812,8 +826,6 @@ Rectangle {
                     if(pressed){
                         return;
                     }
-
-                    let goldenRatio = 1.61803398875
                     let compId = globalShortcuts.currentComputerId
                     let paramSetter = globalShortcuts.parameterSetter
                     let newExposure = Math.floor(Math.pow(goldenRatio, value))

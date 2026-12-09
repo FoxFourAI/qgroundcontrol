@@ -15,15 +15,14 @@ class OGRSpatialReference;
 // Collects the exact set of map tiles that lie under a mission:
 //  - a corridor of pathBufferM metres around the flight path
 //  - filled loiter circles (loiter radius + pathBufferM)
-//  - the full interior of survey / corridor / structure-scan areas (+ areaBufferM)
+//  - the full interior of survey / corridor / structure-scan areas
 // Geometry (projection, buffering, union, intersection) is done with GDAL/OGR + GEOS.
 class MissionTileCollector
 {
 public:
     struct Options {
         int    zoom = 16;
-        double pathBufferM = 150.0;   // half-width of the corridor around the flight path
-        double areaBufferM = 50.0;    // extra margin around scan polygons
+        double pathBufferM = 2000.0;   // half-width of the corridor around the flight path
     };
 
     /// false when QGC is built without GDAL (GDAL_DISABLE) or GDAL lacks GEOS support
