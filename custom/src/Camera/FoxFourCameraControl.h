@@ -8,6 +8,7 @@ class FoxFourCameraControl : public VehicleCameraControl {
     Q_PROPERTY(bool zoomEnabled READ zoomEnabled NOTIFY zoomEnabledChanged)
     Q_PROPERTY(Fact* minZoomLevel READ minZoomLevel NOTIFY minZoomLevelChanged)
     Q_PROPERTY(Fact* maxZoomLevel READ maxZoomLevel NOTIFY maxZoomLevelChanged)
+    Q_PROPERTY(Fact* bitrate      READ bitrate      NOTIFY bitrateChanged)
     Q_PROPERTY(int cameraIndex READ cameraIndex NOTIFY cameraSwitched)
 public:
     FoxFourCameraControl(const mavlink_camera_information_t* info, Vehicle* vehicle, int compID,
@@ -35,6 +36,10 @@ public:
         return _minZoomFact;
     }
 
+    Fact* bitrate() {
+        return _bitrateFact;
+    }
+
     [[nodiscard]] int cameraIndex() const {
         return _cameraIndex;
     }
@@ -44,6 +49,7 @@ signals:
     void zoomEnabledChanged();
     void minZoomLevelChanged();
     void maxZoomLevelChanged();
+    void bitrateChanged();
     void storageCapacityChanged(uint32_t total, uint32_t free);
     void cameraSwitched();
 public slots:
@@ -66,7 +72,8 @@ protected:
     const int _defaultMaxZoom = 16;
     const int _defaultMinZoom = 1;
     Fact    *_maxZoomFact = nullptr,
-            *_minZoomFact = nullptr;
+            *_minZoomFact = nullptr,
+            *_bitrateFact = nullptr;
     bool     _commandSwitch = false;
     QMetaObject::Connection _cameraSwitchConnection;
     QTimer _videoRecordTimeUpdateTimer;

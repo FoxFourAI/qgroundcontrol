@@ -441,6 +441,8 @@ Rectangle {
             //     }
             // }
 
+
+
             ColumnLayout {
                 width: ScreenTools.defaultFontPixelWidth * 10
                 id:                 trackingControls
@@ -785,6 +787,8 @@ Rectangle {
                 font.pointSize:     ScreenTools.smallFontPointSize
             }
 
+
+
             Timer{
                 property int elapsed: 0
                 property int timeout: 3000
@@ -822,8 +826,6 @@ Rectangle {
                     if(pressed){
                         return;
                     }
-
-                    let goldenRatio = 1.61803398875
                     let compId = globalShortcuts.currentComputerId
                     let paramSetter = globalShortcuts.parameterSetter
                     let newExposure = Math.floor(Math.pow(goldenRatio, value))

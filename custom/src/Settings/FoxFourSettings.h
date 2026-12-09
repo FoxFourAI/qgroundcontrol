@@ -16,21 +16,36 @@ public:
 
     //minimal mode part
     DEFINE_SETTINGFACT(minimalMode)
+
+    //connection settings
     DEFINE_SETTINGFACT(useFTP)
+    DEFINE_SETTINGFACT(directVGM)
+    DEFINE_SETTINGFACT(enableVGMDialect)
     DEFINE_SETTINGFACT(trackingRate)
+
+    //deprecated
     DEFINE_SETTINGFACT(cacheVehicleParameters)
+
+    //video settings
     DEFINE_SETTINGFACT(autoConfigureStream)
     DEFINE_SETTINGFACT(videoBGImage)
     DEFINE_SETTINGFACT(videoBGColor)
+    DEFINE_SETTINGFACT(videoToolBarOverlap)
+    DEFINE_SETTINGFACT(bitrateAutoConfigure)
+    DEFINE_SETTINGFACT(bitrateMin)
+    DEFINE_SETTINGFACT(bitrateMax)
+
+
+    //map settings
     DEFINE_SETTINGFACT(showGPSTrajectory)
     DEFINE_SETTINGFACT(mapMatchingPointsCnt)
     DEFINE_SETTINGFACT(showDetections)
-    DEFINE_SETTINGFACT(enableVGMDialect)
-    DEFINE_SETTINGFACT(videoToolBarOverlap)
-    DEFINE_SETTINGFACT(directVGM)
     DEFINE_SETTINGFACT(disableVehicleTracking)
+
+    //shortcut settings
     DEFINE_SETTINGFACT(exposureMultiplier)
-    //OSD part
+
+    //OSD settings
     DEFINE_SETTINGFACT(hudVisible)
     DEFINE_SETTINGFACT(hudOpacity)
     DEFINE_SETTINGFACT(hudColor)
