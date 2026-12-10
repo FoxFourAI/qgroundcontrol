@@ -6,34 +6,50 @@ import QGroundControl
 OSDCanvas {
     id: root
 
-    property real aoa
-    property real ssa
+    property real roll
+    property real pitch
+    property real heading
+    property real vn
+    property real ve
+    property real vd
     property var cam
     property real radius
     readonly property real _D2R: Math.PI / 180
     property string color: "red"
 
-    Behavior on aoa {NumberAnimation{duration: 100; easing.type: Easing.Linear}}
-    Behavior on ssa {NumberAnimation{duration: 100; easing.type: Easing.Linear}}
+    Behavior on vn { NumberAnimation { duration: 100; easing.type: Easing.Linear } }
+    Behavior on ve { NumberAnimation { duration: 100; easing.type: Easing.Linear } }
+    Behavior on vd { NumberAnimation { duration: 100; easing.type: Easing.Linear } }
 
     onColorChanged: requestPaint()
-    onAoaChanged: requestPaint()
-    onSsaChanged: requestPaint()
+    onRollChanged: requestPaint()
+    onPitchChanged: requestPaint()
+    onHeadingChanged: requestPaint()
+    onVnChanged: requestPaint()
+    onVeChanged: requestPaint()
+    onVdChanged: requestPaint()
 
     Component.onCompleted: requestPaint()
 
     onPaint: {
-        if (!visible || isNaN(aoa) || isNaN(ssa)) {
+        var ctx = begin()
+        if (!visible || [roll, pitch, heading, vn, ve, vd].some(isNaN) || Math.hypot(vn, ve, vd) < 2) {
             return
         }
-        var ctx = begin()
 
-        //calculating air velocity direction
-        const a = aoa * _D2R, b = ssa * _D2R
-        const airVelocityDir = [Math.sin(b), Math.cos(b) * Math.sin(a), Math.cos(b)]
+        // NED velocity -> body (fwd, right, down)
+        const cr = Math.cos(roll*_D2R),  sr = Math.sin(roll*_D2R)
+        const cp = Math.cos(pitch*_D2R), sp = Math.sin(pitch*_D2R)
+        const cy = Math.cos(heading*_D2R),   sy = Math.sin(heading*_D2R)
+        const fwd   = cp*cy*vn + cp*sy*ve - sp*vd
+        const right = (sr*sp*cy - cr*sy)*vn + (sr*sp*sy + cr*cy)*ve + sr*cp*vd
+        const down  = (cr*sp*cy + sr*sy)*vn + (cr*sp*sy - sr*cy)*ve + cr*cp*vd
+        if (fwd <= 0) return
+        const len = Math.hypot(fwd, right, down)
+        const velocityDir = [right/len, down/len, fwd/len]
 
         //adjusting vector to the video by rotating it by camera mount tilt.
-        const velVect = cam._rotX(airVelocityDir, cam.mountTilt)
+        const velVect = cam._rotX(velocityDir, cam.mountTilt)
 
         //projecting position to the screen
         const proj = cam.projectCam(velVect)

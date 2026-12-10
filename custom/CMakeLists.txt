@@ -179,8 +179,6 @@ set(CUSTOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector/MissionTileCollector.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector/MissionTileController.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector/MissionTileController.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/AoaSsaHandler/AoaSsaHandler.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/AoaSsaHandler/AoaSsaHandler.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/EKFStatusReportHandler/EKFStatusReportHandler.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/EKFStatusReportHandler/EKFStatusReportHandler.cpp
     CACHE INTERNAL "adding custom sources" FORCE
