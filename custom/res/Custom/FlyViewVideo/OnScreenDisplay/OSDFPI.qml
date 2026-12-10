@@ -38,15 +38,14 @@ OSDCanvas {
         }
 
         // NED velocity -> body (fwd, right, down)
-        const cr = Math.cos(roll*_D2R),  sr = Math.sin(roll*_D2R)
-        const cp = Math.cos(pitch*_D2R), sp = Math.sin(pitch*_D2R)
-        const cy = Math.cos(heading*_D2R),   sy = Math.sin(heading*_D2R)
-        const fwd   = cp*cy*vn + cp*sy*ve - sp*vd
-        const right = (sr*sp*cy - cr*sy)*vn + (sr*sp*sy + cr*cy)*ve + sr*cp*vd
-        const down  = (cr*sp*cy + sr*sy)*vn + (cr*sp*sy - sr*cy)*ve + cr*cp*vd
-        if (fwd <= 0) return
-        const len = Math.hypot(fwd, right, down)
-        const velocityDir = [right/len, down/len, fwd/len]
+        const m = Qt.matrix4x4()                    // identity
+        m.rotate(heading,   Qt.vector3d(0, 0, 1))       // R = Rz(yaw)
+        m.rotate(pitch, Qt.vector3d(0, 1, 0))       //   · Ry(pitch)
+        m.rotate(roll,  Qt.vector3d(1, 0, 0))       //   · Rx(roll)   -> body-to-NED
+        const vb = m.transposed().times(Qt.vector3d(vn, ve, vd))   // NED -> body
+        if (vb.x <= 0) return
+        const len = vb.length()
+        const velocityDir = [vb.y/len, vb.z/len, vb.x/len]
 
         //adjusting vector to the video by rotating it by camera mount tilt.
         const velVect = cam._rotX(velocityDir, cam.mountTilt)
