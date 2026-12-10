@@ -40,8 +40,8 @@ OSDCanvas {
         // NED velocity -> body (fwd, right, down)
         const m = Qt.matrix4x4()                    // identity
         m.rotate(heading,   Qt.vector3d(0, 0, 1))       // R = Rz(yaw)
-        m.rotate(pitch, Qt.vector3d(0, 1, 0))       //   · Ry(pitch)
-        m.rotate(roll,  Qt.vector3d(1, 0, 0))       //   · Rx(roll)   -> body-to-NED
+        m.rotate(pitch,     Qt.vector3d(0, 1, 0))       //   · Ry(pitch)
+        m.rotate(roll,      Qt.vector3d(1, 0, 0))       //   · Rx(roll)   -> body-to-NED
         const vb = m.transposed().times(Qt.vector3d(vn, ve, vd))   // NED -> body
         if (vb.x <= 0) return
         const len = vb.length()
