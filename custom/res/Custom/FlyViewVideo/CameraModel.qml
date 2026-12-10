@@ -92,6 +92,7 @@ QtObject {
         return 10
     }
 
+
     // ---- rotations (v = [x, y, z]) ----
     // rotation about camera x axis; positive angle = nose/camera up
     function _rotX(v, deg) {

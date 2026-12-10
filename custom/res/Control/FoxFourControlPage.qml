@@ -409,6 +409,19 @@ Item {
                         text: fact.label
                         fact: control._settings.hudHorizon
                     }
+                    FactCheckBoxSlider {
+                        id: fpiEnable
+                        visible: hudGroup.showFull
+                        Layout.fillWidth: true
+                        text: fact.label
+                        fact: control._settings.hudFpi
+                    }
+                    LabelledFactTextField {
+                        visible: fpiEnable.checked
+                        Layout.fillWidth: true
+                        label: fact.label
+                        fact: control._settings.fpiColor
+                    }
                 }
             }
 

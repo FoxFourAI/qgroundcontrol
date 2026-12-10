@@ -232,6 +232,22 @@
             "default": true,
             "label": "Horizon",
             "keywords":"HUD horizon"
+        },
+        {
+            "name": "hudFpi",
+            "shortDesc": "show FPI",
+            "type": "bool",
+            "default": true,
+            "label": "FPI",
+            "keywords":"HUD FPI"
+        },
+        {
+            "name": "fpiColor",
+            "shortDesc": "Color of the Flight Path Indicator",
+            "type": "string",
+            "default": "#FF0000",
+            "label": "FPI Color",
+            "keywords":"FPI color"
         }
     ]
 }

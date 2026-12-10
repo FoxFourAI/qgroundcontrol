@@ -82,6 +82,7 @@ qgc_set_qt_resource_alias(
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDCompass.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDRoll.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDHorizon.qml
+        ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDFPI.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/CameraModel.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyView/ValueBar.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/ValueHistory.qml
@@ -109,6 +110,7 @@ qt_add_qml_module(FoxFourModule
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDCompass.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDRoll.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDHorizon.qml
+        ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/OnScreenDisplay/OSDFPI.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyViewVideo/CameraModel.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/FlyView/ValueBar.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Custom/ValueHistory.qml

@@ -4,11 +4,11 @@ import FoxFour.Widgets 1.0
 OSDCanvas {
     id: root
 
-    property real value: 0
+    property real heading: 0
 
     property real radius: Math.min(width, height) / 2
     Component.onCompleted: requestPaint()
-    onValueChanged: requestPaint()
+    onHeadingChanged: requestPaint()
 
     function drawCompass(ctx) {
         ctx.textBaseline = "top"
@@ -21,7 +21,7 @@ OSDCanvas {
         var cardinals = { 0: "N", 90: "E", 180: "S", 270: "W" }
 
         ctx.translate(centerX, centerY)
-        ctx.rotate(-value * toRad)
+        ctx.rotate(-heading * toRad)
         ctx.translate(-centerX, -centerY)
         ctx.lineWidth = style.minorLineWidth
 

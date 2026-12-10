@@ -40,11 +40,15 @@ Item {
     property real dummy: 0
     property real incr: 100
 
+    property real roll: activeGroup ? activeGroup.roll.rawValue : NaN
+    property real pitch: activeGroup ? activeGroup.pitch.rawValue : NaN
+    property real heading: activeGroup ? activeGroup.heading.rawValue : NaN
+
     CameraModel {
         calib: _autopilot.dialectHandler ? _autopilot.dialectHandler.camCalibration : null
         id: cameraModel
-        roll:         activeGroup.roll.value
-        pitch:        activeGroup.pitch.value
+        roll:         _root.roll
+        pitch:        _root.pitch
         fallbackHfov: (_videoManager && _videoManager.hfov > 5) ? _videoManager.hfov : 115
         viewSize:     Qt.size(_root.width,_root.height)
         //TODO: translate camera pitch level if needed
@@ -71,8 +75,10 @@ Item {
         height: width / 2
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
-        value: activeGroup.heading.value
+        heading: _root.heading
     }
+
+
 
     OSDRoll{
         id: roll
@@ -85,7 +91,7 @@ Item {
         height: width / 4
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
-        value: activeGroup.roll.value
+        roll: _root.roll
 
         Text {
             anchors.centerIn: parent
@@ -156,8 +162,23 @@ Item {
                                    roll.visible ? roll.height : 0) + _style.fontPadding * 2
             return parent.height - hReduce
         }
-        heading: activeGroup.heading.value
-        roll: activeGroup.roll.value
-        pitch: activeGroup.pitch.value
+        roll: _root.roll
+        pitch: _root.pitch
+        heading: _root.heading
+    }
+
+    OSDFPI {
+        visible: _settings.hudFpi.value
+        color: _settings.fpiColor.value
+        anchors.fill: parent
+        cam: cameraModel
+        radius: ScreenTools.defaultFontPixelWidth * 2
+        roll:  _root.roll
+        pitch: _root.pitch
+        heading:   _root.heading
+        vn:    _activeVehicle ? _activeVehicle.localPosition.vx.rawValue : NaN
+        ve:    _activeVehicle ? _activeVehicle.localPosition.vy.rawValue : NaN
+        vd:    _activeVehicle ? _activeVehicle.localPosition.vz.rawValue : NaN
+
     }
 }

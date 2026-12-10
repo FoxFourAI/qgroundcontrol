@@ -49,11 +49,13 @@ public:
     DEFINE_SETTINGFACT(hudVisible)
     DEFINE_SETTINGFACT(hudOpacity)
     DEFINE_SETTINGFACT(hudColor)
+    DEFINE_SETTINGFACT(fpiColor)
     DEFINE_SETTINGFACT(hudShadow)
     DEFINE_SETTINGFACT(hudCompass)
     DEFINE_SETTINGFACT(hudRoll)
     DEFINE_SETTINGFACT(hudSpeed)
     DEFINE_SETTINGFACT(hudAltitude)
     DEFINE_SETTINGFACT(hudHorizon)
+    DEFINE_SETTINGFACT(hudFpi)
 };
 

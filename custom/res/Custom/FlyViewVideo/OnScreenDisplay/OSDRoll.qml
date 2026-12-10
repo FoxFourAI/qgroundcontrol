@@ -3,8 +3,8 @@ import FoxFour.Widgets 1.0
 
 OSDCanvas {
     id: _root
-    property var value
-    onValueChanged: { requestPaint(); pointer.requestPaint() }
+    property var roll
+    onRollChanged: { requestPaint(); pointer.requestPaint() }
     property var _prevTicks: []
     // clip: true
 
@@ -21,7 +21,7 @@ OSDCanvas {
             let r = width / 2 - style.defaultFontSize - style.fontPadding * 2
             let center = Qt.vector2d(width / 2, r)
             ctx.translate(center.x,center.y)
-            ctx.rotate((360 - _root.value) * Math.PI / 180)
+            ctx.rotate((360 - _root.roll) * Math.PI / 180)
             ctx.beginPath()
             ctx.moveTo(0, -r + style.minorTickLength)
             ctx.lineTo(- style.minorFontSize / 2 , - r + style.minorTickLength * 2)
@@ -33,7 +33,7 @@ OSDCanvas {
 
     onPaint: {
         let ticks = [0, 10, 20, 30]
-        let absAngle = Math.abs(value)
+        let absAngle = Math.abs(roll)
         if (absAngle >= 35) ticks.push(45)
         if (absAngle >= 50) ticks.push(60)
         if (_prevTicks === ticks) {
