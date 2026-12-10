@@ -274,6 +274,8 @@ Item {
                         }
                     }
 
+                    FactPanelController {id: controller}
+
                     component EditableFactValue: ColumnLayout {
                         id: efv
                         required property Fact fact

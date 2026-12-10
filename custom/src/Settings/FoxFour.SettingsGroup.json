@@ -248,6 +248,22 @@
             "default": "#FF0000",
             "label": "FPI Color",
             "keywords":"FPI color"
+        },
+        {
+            "name": "fixedWingCancelFlightMode",
+            "shortDesc": "Fixed wing flight mode to switch to on mission cancel",
+            "type": "string",
+            "default": "Auto",
+            "label": "Cancell flight mode",
+            "keywords":"flight mode, mission"
+        },
+        {
+            "name": "quadrotorCancelFlightMode",
+            "shortDesc": "Quadrotor flight mode to switch to on mission cancel",
+            "type": "string",
+            "default": "Auto",
+            "label": "Cancell flight mode",
+            "keywords":"flight mode, mission"
         }
     ]
 }

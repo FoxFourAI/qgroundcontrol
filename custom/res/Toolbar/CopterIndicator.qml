@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QGroundControl.Controls
+import QGroundControl
 
 import FoxFour.Widgets 1.0
 
@@ -11,7 +12,10 @@ Item {
     property var configurator: _vehicle?.autopilotPlugin.configurator
     property var currType: configurator?.currentType
     property var currMissn: currType?.currentMission
+    property var _settingsManager:  QGroundControl.settingsManager
+    property var _settings:         _settingsManager.foxFourSettings
 
+    property Fact _cancelFlightMode
     RowLayout {
         id: layout
         anchors.fill: parent
@@ -30,20 +34,73 @@ Item {
             }
         }
 
-        StatusButton{
-            text: "Attack"
-            visible:   !!root._vehicle && !root._vehicle.guidedMode &&
-                        ((root.currType?.name === "Kamikaze" &&
-                          (root.currMissn?.name ?? "").includes("Terminal")) ||
-                         root.currType?.name === "Plane")
-            statusIndex: 3
-            onClicked: {
-                root._vehicle.flightMode = "Guided"
+        StatusRect{
+            id: flightModeSwitch
+            Layout.fillHeight: true
+            statusIndex: _vehicle.flightMode === "Guided" ? 2 : 3
+
+            FontMetrics {
+                id:   fontMetrics
+                font: flightModeSwitchText.font
+            }
+            Layout.preferredWidth: {
+                return Math.max(fontMetrics.advanceWidth("Guided"), fontMetrics.advanceWidth(_cancelFlightMode.value)) + ScreenTools.defaultFontPixelWidth * 2
+            }
+
+            StatusLabel {
+                id:flightModeSwitchText
+                anchors.centerIn: parent
+                statusIndex: atckSwitch.statusIndex
+                text: _vehicle.flightMode === "Guided" ? _cancelFlightMode.value : "Guided"
+
+
+            }
+
+            QGCMouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+                onClicked: function (mouse) {
+                    if (mouse.button === Qt.RightButton) {
+                        mainWindow.showIndicatorDrawer(flightModeSelection, flightModeSwitch)
+                        return
+                    }
+
+                    _vehicle.flightMode = _vehicle.flightMode === "Guided" ? root._cancelFlightMode.value : "Guided"
+                }
             }
         }
     }
 
+    Component {
+        id: flightModeSelection
+        ColumnLayout {
+            QGCLabel {
+                Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
+                text: qsTr("Current Cancel mode is \n " + root._cancelFlightMode.value)
+            }
 
+            Repeater {
+                model: _vehicle.flightModes
+                QGCButton {
+                    required property string modelData
+                    Layout.fillWidth: true
+                    text: modelData
+                    onClicked: {
+                        root._cancelFlightMode.value = modelData
+                        mainWindow.closeIndicatorDrawer()
+                    }
+                }
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        _cancelFlightMode = _settings.quadrotorCancelFlightMode
+        if (_vehicle.fixedWing) {
+            _cancelFlightMode = _settings.fixedWingCancelFlightMode
+        }
+    }
 
     Item{
         id:anchor

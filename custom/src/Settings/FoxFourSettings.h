@@ -57,5 +57,9 @@ public:
     DEFINE_SETTINGFACT(hudAltitude)
     DEFINE_SETTINGFACT(hudHorizon)
     DEFINE_SETTINGFACT(hudFpi)
+
+    //FlightModeSettings
+    DEFINE_SETTINGFACT(quadrotorCancelFlightMode)
+    DEFINE_SETTINGFACT(fixedWingCancelFlightMode)
 };
 
