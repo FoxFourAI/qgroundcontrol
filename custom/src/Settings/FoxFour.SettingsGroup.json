@@ -254,7 +254,7 @@
             "shortDesc": "Fixed wing flight mode to switch to on mission cancel",
             "type": "string",
             "default": "Auto",
-            "label": "Cancell flight mode",
+            "label": "Cancel flight mode",
             "keywords":"flight mode, mission"
         },
         {
@@ -262,7 +262,7 @@
             "shortDesc": "Quadrotor flight mode to switch to on mission cancel",
             "type": "string",
             "default": "Auto",
-            "label": "Cancell flight mode",
+            "label": "Cancel flight mode",
             "keywords":"flight mode, mission"
         }
     ]
