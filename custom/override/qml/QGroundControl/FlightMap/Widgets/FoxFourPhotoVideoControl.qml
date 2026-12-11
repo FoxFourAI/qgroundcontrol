@@ -821,14 +821,15 @@ Rectangle {
                 to: 20
                 snapMode: Slider.SnapAlways
                 stepSize: 1
-
+                property var _foxFourSettings: QGroundControl.settingsManager.foxFourSettings
                 onPressedChanged: {
                     if(pressed){
                         return;
                     }
                     let compId = globalShortcuts.currentComputerId
                     let paramSetter = globalShortcuts.parameterSetter
-                    let newExposure = Math.floor(Math.pow(goldenRatio, value))
+
+                    let newExposure = Math.floor(Math.pow(_foxFourSettings.exposureMultiplier.value , value))
                     paramSetter.setParameter(compId, "CAM_EXPOSURE", newExposure)
                     enabled = false
                     exposureSliderTimeout.start()
@@ -843,8 +844,7 @@ Rectangle {
                         if (compId === 0) return
                         let paramSetter = globalShortcuts.parameterSetter
                         let exposure = Math.floor(paramSetter.getParameter(compId, "CAM_EXPOSURE"))
-                        let goldenRatio = 1.61803398875
-                        expSlider.value = Math.round(Math.log(exposure / 2) / Math.log(goldenRatio))
+                        expSlider.value = Math.round(Math.log(exposure / 2) / Math.log(_foxFourSettings.exposureMultiplier.value))
                     }
                 }
                 Rectangle{

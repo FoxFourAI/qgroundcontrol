@@ -32,6 +32,7 @@
         <file alias="QGroundControl/Toolbar/FlyViewToolBar.qml">override/qml/QGroundControl/Toolbar/FoxFourFlyViewToolBar.qml</file>
         <file alias="QGroundControl/Toolbar/VehicleMessageList.qml">override/qml/QGroundControl/Toolbar/FoxFourVehicleMessageList.qml</file>
         <file alias="QGroundControl/Toolbar/MainStatusIndicator.qml">override/qml/QGroundControl/Toolbar/FoxFourMainStatusIndicator.qml</file>
+        <file alias="QGroundControl/Toolbar/FlightModeIndicator.qml">override/qml/QGroundControl/Toolbar/FoxFourFlightModeIndicator.qml</file>
         <file alias="Toolbar/VioIndicator.qml">res/Toolbar/VioIndicator.qml</file>
         <file alias="Toolbar/EK3Sources.qml">res/Toolbar/EK3Sources.qml</file>
         <file alias="Toolbar/CopterIndicator.qml">res/Toolbar/CopterIndicator.qml</file>
