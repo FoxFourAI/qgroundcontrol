@@ -14,8 +14,8 @@ Item {
     property var currMissn: currType?.currentMission
     property var _settingsManager:  QGroundControl.settingsManager
     property var _settings:         _settingsManager.foxFourSettings
-
     property Fact _cancelFlightMode
+
     RowLayout {
         id: layout
         anchors.fill: parent
@@ -24,6 +24,14 @@ Item {
             text: statusIndex != 0 ? root.currType.name + ' - ' + root.currMissn.name : "Unknown"
             statusIndex: (root.currType != undefined && root.currMissn != undefined) ? root.currType.status : 0
             id: statusButton
+            Layout.preferredWidth: {
+                return statusMetrics.advanceWidth("Wwwwww - Wwwwww Wwwww")
+            }
+            FontMetrics {
+                id:   statusMetrics
+                font: parent.textField.font
+            }
+
             onClicked:{
                 if (statusIndex == 0) {
                     root.configurator.refresh()
@@ -50,7 +58,7 @@ Item {
             StatusLabel {
                 id:flightModeSwitchText
                 anchors.centerIn: parent
-                statusIndex: atckSwitch.statusIndex
+                statusIndex: flightModeSwitch.statusIndex
                 text: _vehicle.flightMode === "Guided" ? _cancelFlightMode.value : "Guided"
 
 
