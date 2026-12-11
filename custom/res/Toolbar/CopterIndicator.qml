@@ -83,22 +83,12 @@ Item {
     Component {
         id: flightModeSelection
         ColumnLayout {
-            QGCLabel {
-                Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
-                text: qsTr("Current Cancel mode is \n " + root._cancelFlightMode.value)
-            }
-
-            Repeater {
+            LabelledComboBox {
+                Layout.fillWidth: true
+                label: qsTr("Current Cancel flight mode: ");
                 model: _vehicle.flightModes
-                QGCButton {
-                    required property string modelData
-                    Layout.fillWidth: true
-                    text: modelData
-                    onClicked: {
-                        root._cancelFlightMode.value = modelData
-                        mainWindow.closeIndicatorDrawer()
-                    }
-                }
+                currentIndex: model.indexOf(root._cancelFlightMode.value)
+                onCurrentTextChanged: root._cancelFlightMode.value = currentText
             }
         }
     }
