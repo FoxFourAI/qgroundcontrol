@@ -11,8 +11,12 @@ Item {
     property real     roll: 0
     property real     pitch: 0
     property real     heading: 0
-    property real     spacing: style.majorFontSize * 5
+    property real     pitchGap: style.majorFontSize * 5
+    property real     birdWidth: style.majorFontSize * 5
+    property real     pitchLength: style.defaultFontSize
     property CameraModel cam: null
+    property bool     showPitch: true
+    property bool     showBird: true
 
     property var _videoManager: QGroundControl.videoManager
 
@@ -25,15 +29,23 @@ Item {
         y: -_root.y
         width:  playerSize.width
         height: playerSize.height
-        property real pitchMajorTickLength: width / 20
+        property real pitchMajorTickLength: pitchLength
         property real pitchMinorTickLength: pitchMajorTickLength * 0.8
-        _repaintKeys: [_root.heading, cam.revision, width, height]
+        _repaintKeys: [_root.heading, cam.revision, pitchMajorTickLength, width, height, _root.showPitch, _root.showBird, _root.pitchGap, _root.birdWidth, _root.pitchLength]
 
         drawer: function(ctx) {
             ctx.save()
-            drawBoresight(ctx)
-            drawPitchLadder(ctx)
+
+            if (showBird) {
+                drawBoresight(ctx)
+            }
+
+            if (showPitch) {
+                drawPitchLadder(ctx)
+            }
+
             drawHeadingTape(ctx)
+
             ctx.restore()
         }
 
@@ -46,7 +58,7 @@ Item {
         // plus the dashed vertical from it down/up to the true horizon.
         function drawBoresight(ctx) {
             const b = cam.boresight()
-            const half = (_root.spacing - style.fontPadding) / 2
+            const half = (birdWidth - style.fontPadding)
             const s = style.minorFontSize
 
             ctx.setLineDash([])
@@ -86,8 +98,8 @@ Item {
         }
 
         function drawPitchLadder(ctx) {
-            const gap = _root.spacing / 2
-            const tipLen = style.defaultFontSize / 2
+            const gap = _root.pitchGap
+            const tipLen = style.defaultFontSize
             const margin = gap + pitchMajorTickLength + style.defaultFontSize * 3
             ctx.textBaseline = "middle"
 

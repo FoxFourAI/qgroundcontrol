@@ -157,6 +157,12 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: spdTape.visible ? spdTape.right : parent.left
         anchors.right: altTape.visible ? altTape.left : parent.right
+        showPitch: _settings.hudHorizonShowPitch.value
+        showBird: _settings.hudHorizonShowBird.value
+        pitchGap: _settings.hudHorizonPitchGap.value
+        birdWidth: _settings.hudHorizonBirdWidth.value * 5
+        pitchLength: _settings.hudHorizonPitchLength.value
+
         height: {
             let hReduce = Math.max(compass.visible ? compass.height : 0,
                                    roll.visible ? roll.height : 0) + _style.fontPadding * 2
