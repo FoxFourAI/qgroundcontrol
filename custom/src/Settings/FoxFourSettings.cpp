@@ -34,6 +34,4 @@ DECLARE_SETTINGSFACT(FoxFourSettings, hudSpeed)
 DECLARE_SETTINGSFACT(FoxFourSettings, hudAltitude)
 DECLARE_SETTINGSFACT(FoxFourSettings, hudHorizon)
 DECLARE_SETTINGSFACT(FoxFourSettings, hudFpi)
-DECLARE_SETTINGSFACT(FoxFourSettings, fixedWingCancelFlightMode)
-DECLARE_SETTINGSFACT(FoxFourSettings, quadrotorCancelFlightMode)
 

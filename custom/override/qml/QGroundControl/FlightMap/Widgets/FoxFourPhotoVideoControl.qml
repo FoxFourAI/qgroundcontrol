@@ -1078,8 +1078,15 @@ Rectangle {
                                             comboBoxPreferredWidth: configGroup.fieldWidth
                                             label: qsTr("Active flight mode")
                                             Layout.fillWidth: true
-                                            model: _activeVehicle.flightModes
-                                            currentIndex: model.indexOf(deleg.btn.flightModes[0])
+                                            property string selectedMode: deleg.btn.flightModes[0] ?? ""
+
+                                            model: {
+                                                    const modes = dropList.vehicle ? Array.from(dropList.vehicle.flightModes) : []
+                                                    if (selectedMode !== "" && modes.indexOf(selectedMode) === -1)
+                                                        modes.push(selectedMode)      // keep the unsupported saved mode visible
+                                                    return modes
+                                                }
+                                            currentIndex: model.indexOf(selectedMode)
                                             onActivated: (index) => {
                                                     deleg.btn.flightModes[0] = model[index]
                                             }
@@ -1107,10 +1114,17 @@ Rectangle {
                                             comboBoxPreferredWidth: configGroup.fieldWidth
                                             label: qsTr("Cancel flight mode")
                                             Layout.fillWidth: true
-                                            model: _activeVehicle.flightModes
-                                            currentIndex: model.indexOf(deleg.btn.flightModes[1])
+                                            property string selectedMode: deleg.btn.flightModes[1] ?? ""
+
+                                            model: {
+                                                    const modes = dropList.vehicle ? Array.from(dropList.vehicle.flightModes) : []
+                                                    if (selectedMode !== "" && modes.indexOf(selectedMode) === -1)
+                                                        modes.push(selectedMode)      // keep the unsupported saved mode visible
+                                                    return modes
+                                                }
+                                            currentIndex: model.indexOf(selectedMode)
                                             onActivated: (index) => {
-                                                    deleg.btn.flightModes[1] = model[index]   // copy of the QStringList
+                                                    deleg.btn.flightModes[1] = model[index]
                                             }
                                         }
                                     }
