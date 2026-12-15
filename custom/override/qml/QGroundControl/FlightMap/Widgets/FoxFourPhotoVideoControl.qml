@@ -17,6 +17,8 @@ import QGroundControl
 import QGroundControl.Controls
 import QGroundControl.FactControls
 
+import FoxFour.Widgets
+
 Rectangle {
     id:root
     width:      mainLayout.width + (_smallMargins * 2)
@@ -28,7 +30,7 @@ Rectangle {
     property real   _margins:                   ScreenTools.defaultFontPixelHeight / 2
     property real   _smallMargins:              ScreenTools.defaultFontPixelWidth / 2
     property var    _activeVehicle:             globals.activeVehicle
-    property var    _buttonList:                   _activeVehicle.autopilotPlugin.buttonList
+    property var    _buttonList:                _activeVehicle.autopilotPlugin.buttonList
     property var    _cameraManager:             _activeVehicle.cameraManager
     property var    _camera:                    _cameraManager.currentCameraInstance
     property bool   _cameraInPhotoMode:         false
@@ -839,13 +841,13 @@ Rectangle {
                 Connections {
                     target: globals.activeVehicle.parameterManager
                     onParametersReadyChanged: (ready) => {
-                        if (!ready) return
-                        let compId = globalShortcuts.currentComputerId
-                        if (compId === 0) return
-                        let paramSetter = globalShortcuts.parameterSetter
-                        let exposure = Math.floor(paramSetter.getParameter(compId, "CAM_EXPOSURE"))
-                        expSlider.value = Math.round(Math.log(exposure / 2) / Math.log(_foxFourSettings.exposureMultiplier.value))
-                    }
+                                                  if (!ready) return
+                                                  let compId = globalShortcuts.currentComputerId
+                                                  if (compId === 0) return
+                                                  let paramSetter = globalShortcuts.parameterSetter
+                                                  let exposure = Math.floor(paramSetter.getParameter(compId, "CAM_EXPOSURE"))
+                                                  expSlider.value = Math.round(Math.log(exposure / 2) / Math.log(_foxFourSettings.exposureMultiplier.value))
+                                              }
                 }
                 Rectangle{
                     z: 100
@@ -884,22 +886,50 @@ Rectangle {
 
         Repeater{
             model:_buttonList.buttons
-            delegate: QGCDelayButton{
+            delegate: Item {
                 Layout.fillWidth: true
-                text: modelData.name
-                onActivated:{
-                    dropList.ap.setServo(modelData.servoIndex,modelData.activeValue)
-                    timeout.start()
-                    dropList.enabled = false
+                Layout.preferredHeight: Math.max(dropBtn.implicitHeight, flightModeSwitch.implicitHeight)
+                property var btn: modelData
+
+                StatusRect{
+                    property var btn: parent.btn
+                    anchors.fill: parent
+                    id: flightModeSwitch
+                    statusIndex: dropList.vehicle.flightMode === btn.flightModes[0] ? 2 : 3
+                    StatusLabel {
+                        id:flightModeSwitchText
+                        anchors.centerIn: parent
+                        statusIndex: flightModeSwitch.statusIndex
+                        text:  btn.name[dropList.vehicle.flightMode === btn.flightModes[0] ? 1 : 0]
+                    }
+                    QGCMouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton
+                        onClicked: function (mouse) {
+                            dropList.vehicle.flightMode = btn.flightModes[dropList.vehicle.flightMode === btn.flightModes[0] ? 1 : 0]
+                        }
+                    }
                 }
-                Timer{
-                    id: timeout
-                    interval: 500
-                    repeat: false
-                    running: false
-                    onTriggered: {
-                        dropList.ap.setServo(modelData.servoIndex,modelData.defaultValue)
-                        dropList.enabled = true
+
+                QGCDelayButton{
+                    id:dropBtn
+                    visible: btn.type == 0
+                    anchors.fill: parent
+                    text: modelData.name[0]
+                    onActivated:{
+                        dropList.ap.setServo(modelData.servoIndex,modelData.activeValue)
+                        timeout.start()
+                        dropList.enabled = false
+                    }
+                    Timer{
+                        id: timeout
+                        interval: 500
+                        repeat: false
+                        running: false
+                        onTriggered: {
+                            dropList.ap.setServo(modelData.servoIndex,modelData.defaultValue)
+                            dropList.enabled = true
+                        }
                     }
                 }
             }
@@ -916,91 +946,194 @@ Rectangle {
             QGCPopupDialog {
                 title:      qsTr("Buttons Editor")
                 buttons:    Dialog.Close
+                property real _typeColWidth:   ScreenTools.defaultFontPixelWidth * 15
+                property real _nameColWidth:   ScreenTools.defaultFontPixelWidth * 14
+                property real _removeColWidth: ScreenTools.defaultFontPixelWidth * 8
+                GridLayout {
+                    id: buttonConfigGrid
+                    columns: 4
 
-                ColumnLayout{
-                    RowLayout{
-                        spacing:_margins
-                        ColumnLayout{
-                            QGCLabel{
-                                text:qsTr("Btn. name")
+                    QGCLabel {
+                        text: qsTr("Type")
+                        horizontalAlignment: Qt.AlignHCenter
+                        Layout.preferredWidth: _typeColWidth
+                    }
+
+                    QGCLabel {
+                        text: qsTr("Name")
+                        horizontalAlignment: Qt.AlignHCenter
+                        Layout.preferredWidth: _nameColWidth
+                    }
+
+                    QGCLabel {
+                        text: qsTr("Config")
+                        horizontalAlignment: Qt.AlignHCenter
+                        Layout.fillWidth: true
+
+                    }
+
+                    QGCLabel {
+                        text: qsTr("Remove")
+                        horizontalAlignment: Qt.AlignHCenter
+                        Layout.preferredWidth: _removeColWidth
+
+                    }
+
+                    Repeater {
+                        model: _buttonList.buttons
+                        delegate : Item {
+                            id: deleg
+                            Layout.columnSpan: 4
+                            Layout.preferredHeight: row.implicitHeight + ScreenTools.defaultFontPixelWidth * 2
+                            Layout.preferredWidth: row.implicitWidth + ScreenTools.defaultFontPixelWidth * 2
+                            property var btn: modelData
+                            property int type: btn.type
+
+                            Rectangle {
+                                anchors.fill: parent
+                                color: index % 2 ? qgcPal.windowShade : qgcPal.window
                             }
-                            Repeater{
-                                model:_buttonList.buttons
-                                delegate: QGCTextField{
-                                    text: modelData.name
-                                    onTextChanged: modelData.name = text
+
+                            RowLayout {
+                                id: row
+                                anchors.centerIn:parent
+                                QGCComboBox {
+                                    Layout.preferredWidth: _typeColWidth
+                                    Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
+                                    model: _buttonList.knownButtonTypes()
+                                    currentIndex: deleg.btn.type
+                                    onActivated: (index) => deleg.btn.type = index
                                 }
-                            }
-                        }
-                        //servo index
-                        ColumnLayout{
-                            QGCLabel{
-                                text:qsTr("Servo indx")
-                            }
-                            Repeater{
-                                model:_buttonList.buttons
-                                delegate: QGCComboBox{
-                                    Layout.fillWidth: true
-                                    model: [1,2,3,4,5,6,7,8,9]
-                                    currentIndex: modelData.servoIndex - 1
-                                    onCurrentIndexChanged: modelData.servoIndex = currentIndex + 1
-                                }
-                            }
-                        }
-                        //default value
-                        ColumnLayout{
-                            QGCLabel{
-                                text:qsTr("Default val.")
-                            }
-                            Repeater{
-                                model:_buttonList.buttons
-                                delegate: QGCTextField{
-                                    text: modelData.defaultValue
-                                    onTextChanged: modelData.defaultValue = text
-                                }
-                            }
-                        }
-                        //active value
-                        ColumnLayout{
-                            QGCLabel{
-                                text:qsTr("Active val.")
-                            }
-                            Repeater{
-                                model:_buttonList.buttons
-                                delegate: QGCTextField{
-                                    text: modelData.activeValue
-                                    onTextChanged: modelData.activeValue = text
-                                }
-                            }
-                        }
-                        ColumnLayout{
-                            QGCLabel{
-                                text:qsTr("Remove")
-                            }
-                            Repeater{
-                                model:_buttonList.buttons
-                                delegate: Rectangle{
-                                    border.width: 1
-                                    border.color: qgcPal.buttonBorder
-                                    radius: ScreenTools.buttonBorderRadius
-                                    color: qgcPal.button
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    QGCLabel{
-                                    text: qsTr("X")
-                                    color: qgcPal.buttonText
-                                    anchors.centerIn: parent
+
+
+                                QGCTextField{
+                                    text: deleg.btn.name[0]
+                                    Layout.preferredWidth: _nameColWidth
+                                    onTextChanged: {
+                                        let names = deleg.btn.name
+                                        names[0] = text
+                                        deleg.btn.name = names
                                     }
-                                    MouseArea{
-                                        anchors.fill: parent
-                                        onClicked: _buttonList.removeAt(index)
+                                }
+
+                                //configuration
+
+                                Item {
+                                    id:configGroup
+                                    Layout.fillWidth: true
+                                    property int type : deleg.type
+                                    property real fieldWidth: ScreenTools.defaultFontPixelWidth * 18
+                                    Layout.preferredWidth: Math.max(servoConfigGrid.implicitWidth, flightModeConfigGrid.implicitWidth)
+                                    Layout.preferredHeight: Math.max(servoConfigGrid.implicitHeight, flightModeConfigGrid.implicitHeight)
+                                    //servo Config
+                                    ColumnLayout {
+                                        id: servoConfigGrid
+                                        anchors.fill:parent
+                                        visible: parent.type == 0 // show servo index only when type is servo
+
+                                        LabelledComboBox {
+                                            comboBoxPreferredWidth: configGroup.fieldWidth
+                                            Layout.fillWidth: true
+                                            label: qsTr("Servo")
+                                            model: 31
+                                            currentIndex: deleg.btn.servoIndex - 1
+                                            onActivated: (index) => deleg.btn.servoIndex = index + 1
+                                        }
+
+                                        RowLayout {
+                                            Layout.preferredWidth: parent.width
+                                            QGCLabel {
+                                                text: qsTr("Active")
+                                            }
+                                            QGCTextField {
+                                                text: deleg.btn.activeValue
+                                                Layout.preferredWidth: configGroup.fieldWidth
+                                                Layout.alignment: Qt.AlignRight
+                                                onTextChanged: {deleg.btn.activeValue = text}
+                                            }
+                                        }
+
+                                        RowLayout {
+                                            Layout.preferredWidth: parent.width
+                                            QGCLabel {
+                                                text: qsTr("Default")
+                                            }
+
+                                            QGCTextField {
+                                                text: deleg.btn.defaultValue
+                                                Layout.preferredWidth: configGroup.fieldWidth
+                                                Layout.alignment: Qt.AlignRight
+                                                onTextChanged: {deleg.btn.defaultValue = text}
+                                            }
+                                        }
+                                    }
+
+                                    //flight mode Config
+                                    ColumnLayout {
+                                        id: flightModeConfigGrid
+                                        anchors.fill:parent
+                                        visible: parent.type == 1
+
+                                        LabelledComboBox {
+                                            comboBoxPreferredWidth: configGroup.fieldWidth
+                                            label: qsTr("Active flight mode")
+                                            Layout.fillWidth: true
+                                            model: _activeVehicle.flightModes
+                                            currentIndex: model.indexOf(deleg.btn.flightModes[0])
+                                            onActivated: (index) => {
+                                                    deleg.btn.flightModes[0] = model[index]
+                                            }
+                                        }
+
+                                        RowLayout {
+                                            Layout.preferredWidth: parent.width
+
+                                            QGCLabel {
+                                                text: qsTr("Cancel text")
+                                            }
+
+                                            QGCTextField {
+                                                Layout.alignment: Qt.AlignRight
+                                                text: deleg.btn.name[1]
+                                                Layout.preferredWidth: configGroup.fieldWidth
+                                                onTextChanged: {
+                                                                   let names = deleg.btn.name
+                                                                   names[1] = text
+                                                                   deleg.btn.name = names
+                                                               }
+                                            }
+                                        }
+                                        LabelledComboBox {
+                                            comboBoxPreferredWidth: configGroup.fieldWidth
+                                            label: qsTr("Cancel flight mode")
+                                            Layout.fillWidth: true
+                                            model: _activeVehicle.flightModes
+                                            currentIndex: model.indexOf(deleg.btn.flightModes[1])
+                                            onActivated: (index) => {
+                                                    deleg.btn.flightModes[1] = model[index]   // copy of the QStringList
+                                            }
+                                        }
+                                    }
+                                }
+                                QGCButton {
+                                    text: qsTr("X")
+                                    pointSize: ScreenTools.largeFontPointSize
+                                    fontWeight: Font.Bold
+                                    textColor: qgcPal.alertText
+                                    Layout.preferredWidth: _removeColWidth
+                                    Layout.fillHeight: true
+                                    backgroundColor: qgcPal.colorRed
+                                    onClicked: {
+                                        _buttonList.removeAt(index)
                                     }
                                 }
                             }
                         }
                     }
+
                     QGCButton{
                         text:qsTr("Add")
+                        Layout.columnSpan: parent.columns
                         Layout.fillWidth: true
                         onClicked: _buttonList.append()
                     }

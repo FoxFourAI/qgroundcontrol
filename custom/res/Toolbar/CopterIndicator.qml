@@ -41,43 +41,6 @@ Item {
                 }
             }
         }
-
-        StatusRect{
-            id: flightModeSwitch
-            Layout.fillHeight: true
-            statusIndex: _vehicle.flightMode === "Guided" ? 2 : 3
-
-            FontMetrics {
-                id:   fontMetrics
-                font: flightModeSwitchText.font
-            }
-            Layout.preferredWidth: {
-                return Math.max(fontMetrics.advanceWidth("Guided"), fontMetrics.advanceWidth(_cancelFlightMode.value)) + ScreenTools.defaultFontPixelWidth * 2
-            }
-
-            StatusLabel {
-                id:flightModeSwitchText
-                anchors.centerIn: parent
-                statusIndex: flightModeSwitch.statusIndex
-                text: _vehicle.flightMode === "Guided" ? _cancelFlightMode.value : "Guided"
-
-
-            }
-
-            QGCMouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-
-                onClicked: function (mouse) {
-                    if (mouse.button === Qt.RightButton) {
-                        mainWindow.showIndicatorDrawer(flightModeSelection, flightModeSwitch)
-                        return
-                    }
-
-                    _vehicle.flightMode = _vehicle.flightMode === "Guided" ? root._cancelFlightMode.value : "Guided"
-                }
-            }
-        }
     }
 
     Component {
