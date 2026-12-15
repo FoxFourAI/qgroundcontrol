@@ -12,9 +12,6 @@ Item {
     property var configurator: _vehicle?.autopilotPlugin.configurator
     property var currType: configurator?.currentType
     property var currMissn: currType?.currentMission
-    property var _settingsManager:  QGroundControl.settingsManager
-    property var _settings:         _settingsManager.foxFourSettings
-    property Fact _cancelFlightMode
 
     RowLayout {
         id: layout
@@ -31,7 +28,6 @@ Item {
                 id:   statusMetrics
                 font: parent.textField.font
             }
-
             onClicked:{
                 if (statusIndex == 0) {
                     root.configurator.refresh()
@@ -40,26 +36,6 @@ Item {
                     mainWindow.showIndicatorDrawer(copterConfigPage, anchor)
                 }
             }
-        }
-    }
-
-    Component {
-        id: flightModeSelection
-        ColumnLayout {
-            LabelledComboBox {
-                Layout.fillWidth: true
-                label: qsTr("Current Cancel flight mode: ");
-                model: _vehicle.flightModes
-                currentIndex: model.indexOf(root._cancelFlightMode.value)
-                onCurrentTextChanged: root._cancelFlightMode.value = currentText
-            }
-        }
-    }
-
-    Component.onCompleted: {
-        _cancelFlightMode = _settings.quadrotorCancelFlightMode
-        if (_vehicle.fixedWing) {
-            _cancelFlightMode = _settings.fixedWingCancelFlightMode
         }
     }
 

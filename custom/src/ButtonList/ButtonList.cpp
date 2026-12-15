@@ -70,7 +70,6 @@ QStringList ButtonInfo::flightModes() const
 
 void ButtonInfo::setFlightModes(const QStringList& newFlightModes)
 {
-    qDebug() << "setting floight modes " << newFlightModes;
     if (_flightModes == newFlightModes)
         return;
     _flightModes = newFlightModes;
