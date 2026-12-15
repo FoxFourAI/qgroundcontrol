@@ -1028,6 +1028,7 @@ Rectangle {
 
                                 // type section
                                 ColumnLayout {
+                                    Layout.alignment: Qt.AlignTop
                                     Layout.preferredWidth: _typeColWidth
                                     QGCComboBox {
                                         Layout.fillWidth: true
@@ -1038,6 +1039,7 @@ Rectangle {
                                     }
 
                                     QGCCheckBoxSlider {
+                                        Layout.leftMargin: ScreenTools.defaultFontPixelWidth // added margin by Denys request
                                         text: qsTr("Hold to activate")
                                         Layout.fillWidth:true
                                         checked: deleg.btn.delayed
@@ -1050,6 +1052,7 @@ Rectangle {
 
                                 // name section
                                 QGCTextField{
+                                    Layout.alignment: Qt.AlignTop
                                     Layout.preferredWidth: _nameColWidth
                                     text: deleg.btn.name[0]
                                     onTextChanged: {
