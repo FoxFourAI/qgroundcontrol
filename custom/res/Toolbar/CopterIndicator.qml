@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QGroundControl.Controls
+import QGroundControl
 
 import FoxFour.Widgets 1.0
 
@@ -20,6 +21,13 @@ Item {
             text: statusIndex != 0 ? root.currType.name + ' - ' + root.currMissn.name : "Unknown"
             statusIndex: (root.currType != undefined && root.currMissn != undefined) ? root.currType.status : 0
             id: statusButton
+            Layout.preferredWidth: {
+                return statusMetrics.advanceWidth("Wwwwww - Wwwwww Wwwww")
+            }
+            FontMetrics {
+                id:   statusMetrics
+                font: parent.textField.font
+            }
             onClicked:{
                 if (statusIndex == 0) {
                     root.configurator.refresh()
@@ -29,21 +37,7 @@ Item {
                 }
             }
         }
-
-        StatusButton{
-            text: "Attack"
-            visible:   !!root._vehicle && !root._vehicle.guidedMode &&
-                        ((root.currType?.name === "Kamikaze" &&
-                          (root.currMissn?.name ?? "").includes("Terminal")) ||
-                         root.currType?.name === "Plane")
-            statusIndex: 3
-            onClicked: {
-                root._vehicle.flightMode = "Guided"
-            }
-        }
     }
-
-
 
     Item{
         id:anchor

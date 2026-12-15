@@ -71,6 +71,7 @@ qgc_set_qt_resource_alias(
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Control/FoxFourControlPage.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Control/CopterConfiguratorPage.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Control/StatusButton.qml
+        ${CMAKE_CURRENT_SOURCE_DIR}/res/Control/StatusDelayedButton.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Control/StatusRadioButton.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Control/StatusRect.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Control/StatusLabel.qml
@@ -99,6 +100,7 @@ qt_add_qml_module(FoxFourModule
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Control/FoxFourControlPage.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Control/CopterConfiguratorPage.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Control/StatusButton.qml
+        ${CMAKE_CURRENT_SOURCE_DIR}/res/Control/StatusDelayedButton.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Control/StatusRadioButton.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Control/StatusRect.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/res/Control/StatusLabel.qml

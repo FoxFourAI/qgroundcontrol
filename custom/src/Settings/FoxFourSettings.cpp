@@ -39,3 +39,4 @@ DECLARE_SETTINGSFACT(FoxFourSettings, hudHorizonPitchLength)
 DECLARE_SETTINGSFACT(FoxFourSettings, hudHorizonShowBird)
 DECLARE_SETTINGSFACT(FoxFourSettings, hudHorizonShowPitch)
 DECLARE_SETTINGSFACT(FoxFourSettings, hudFpi)
+

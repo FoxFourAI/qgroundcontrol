@@ -62,5 +62,6 @@ public:
     DEFINE_SETTINGFACT(hudHorizonShowBird)
     DEFINE_SETTINGFACT(hudHorizonShowPitch)
     DEFINE_SETTINGFACT(hudFpi)
+
 };
 

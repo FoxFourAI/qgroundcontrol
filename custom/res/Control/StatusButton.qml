@@ -7,7 +7,6 @@ import FoxFour.Widgets 1.0
 
 Button {
     id: statusButton
-
     property int statusIndex: 0
     property alias textField: field
     property alias backgroundRect: bg

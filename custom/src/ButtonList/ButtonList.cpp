@@ -2,15 +2,20 @@
 #include "Vehicle.h"
 
 //====================ButtonInfo part========================
+QString ButtonInfo::typeKey = "type";
 QString ButtonInfo::nameKey = "ButtonName";
+QString ButtonInfo::flightModesKey = "flightModes";
 QString ButtonInfo::defaultValueKey = "minValue";
 QString ButtonInfo::activeValueKey = "maxValue";
 QString ButtonInfo::servoIndexKey = "servoIndex";
+QString ButtonInfo::delayedValueKey = "delayed";
 
-QString ButtonInfo::name() const { return _name; }
+QStringList ButtonInfo::name() const { return _name; }
 
-void ButtonInfo::setName(const QString& newName) {
-    if (_name == newName) return;
+void ButtonInfo::setName(const QStringList& newName) {
+    if (_name == newName) {
+        return;
+    }
     _name = newName;
     emit nameChanged();
 }
@@ -42,6 +47,34 @@ void ButtonInfo::setServoIndex(int newServoIndex)
         return;
     _servoIndex = newServoIndex;
     emit servoIndexChanged();
+}
+
+int ButtonInfo::type() const
+{
+    return _type;
+}
+
+void ButtonInfo::setType(int newType)
+{
+    if (_type == newType ||
+        _type <= KnownTypes::Unknown ||
+        _type >= KnownTypes::KnownTypesEnd) {
+        return;
+    }
+    _type = newType;
+    emit typeChanged();
+}
+QStringList ButtonInfo::flightModes() const
+{
+    return _flightModes;
+}
+
+void ButtonInfo::setFlightModes(const QStringList& newFlightModes)
+{
+    if (_flightModes == newFlightModes)
+        return;
+    _flightModes = newFlightModes;
+    emit flightModesChanged();
 }
 
 //====================ButtonList part========================
@@ -88,6 +121,10 @@ void ButtonList::append()
     emit listChanged();
 }
 
+QStringList ButtonList::knownButtonTypes() {
+    return {"Servo", "Flight mode"};
+}
+
 void ButtonList::_loadList() {
     QSettings settings;
     int size = settings.beginReadArray(listKey);
@@ -97,15 +134,17 @@ void ButtonList::_loadList() {
     for (int i = 0; i < size; ++i) {
         settings.setArrayIndex(i);
         ButtonInfo* info = new ButtonInfo(this);
-        info->setName(settings.value(ButtonInfo::nameKey).toString());
+        info->setType(settings.value(ButtonInfo::typeKey).toInt());
+        info->setName(settings.value(ButtonInfo::nameKey).toStringList());
+        info->setFlightModes(settings.value(ButtonInfo::flightModesKey).toStringList());
         info->setServoIndex(settings.value(ButtonInfo::servoIndexKey).toInt());
         info->setDefaultValue(settings.value(ButtonInfo::defaultValueKey).toInt());
         info->setActiveValue(settings.value(ButtonInfo::activeValueKey).toInt());
+        info->setDelayed(settings.value(ButtonInfo::delayedValueKey).toBool());
         _buttons.append(info);
     }
     settings.endArray();
     emit listChanged();
-    \
 }
 
 void ButtonList::_saveList() {
@@ -115,13 +154,27 @@ void ButtonList::_saveList() {
     for (auto entry : _buttons) {
         settings.setArrayIndex(indx);
         auto cast = reinterpret_cast<ButtonInfo*>(entry);
+        settings.setValue(ButtonInfo::typeKey, cast->type());
         settings.setValue(ButtonInfo::nameKey, cast->name());
+        settings.setValue(ButtonInfo::flightModesKey, cast->flightModes());
         settings.setValue(ButtonInfo::servoIndexKey, cast->servoIndex());
         settings.setValue(ButtonInfo::defaultValueKey, cast->defaultValue());
         settings.setValue(ButtonInfo::activeValueKey, cast->activeValue());
+        settings.setValue(ButtonInfo::delayedValueKey, cast->delayed());
         indx++;
     }
     settings.endArray();
 }
 
+bool ButtonInfo::delayed() const
+{
+    return _delayed;
+}
 
+void ButtonInfo::setDelayed(bool newDelayed)
+{
+    if (_delayed == newDelayed)
+        return;
+    _delayed = newDelayed;
+    emit delayedChanged();
+}

@@ -90,7 +90,7 @@ public:
 #ifdef QT_DEBUG
     static bool isDebug() { return true; }
 #else
-    static bool isDebug() { return false; }
+    static bool isDebug() { return true; }
 #endif
 
     static bool hasTouch();
