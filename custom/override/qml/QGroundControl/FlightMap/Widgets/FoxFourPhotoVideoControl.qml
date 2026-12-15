@@ -888,55 +888,83 @@ Rectangle {
             model:_buttonList.buttons
             delegate: Item {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.max(dropBtn.implicitHeight, flightModeSwitch.implicitHeight)
+                Layout.preferredHeight: ScreenTools.defaultFontPixelHeight * 2
                 property var btn: modelData
 
+                function processButtonPress() {
+                    //changing flight
+                    if (btn.type === 1) {
+                        dropList.vehicle.flightMode = btn.flightModes[dropList.vehicle.flightMode === btn.flightModes[0] ? 1 : 0]
+                        delayedButton.checked = false
+                        delayedButton.progress = 0
+                        return;
+                    }
+
+                    if (btn.type === 0) {
+                        dropList.ap.setServo(btn.servoIndex,btn.activeValue)
+                        statusButton.enabled = false
+                        delayedButton.enabled = false
+                        timeout.start()
+                    }
+                }
+
+                function buttonName() {
+                    if (btn.type === 1) {
+                      return btn.name[dropList.vehicle.flightMode === btn.flightModes[0] ? 1 : 0]
+                    }
+                    return btn.name[0]
+                }
+
+                function buttonStatus() {
+                    if (btn.type === 1) {
+                        return dropList.vehicle.flightMode === btn.flightModes[0] ? 2 : 3
+                    }
+                    return 1
+                }
+
                 StatusRect{
+                    visible: !btn.delayed
                     property var btn: parent.btn
                     anchors.fill: parent
-                    id: flightModeSwitch
-                    statusIndex: dropList.vehicle.flightMode === btn.flightModes[0] ? 2 : 3
+                    id: statusButton
+                    statusIndex: buttonStatus()
                     StatusLabel {
-                        id:flightModeSwitchText
+                        id:statusButtonText
                         anchors.centerIn: parent
-                        statusIndex: flightModeSwitch.statusIndex
-                        text:  btn.name[dropList.vehicle.flightMode === btn.flightModes[0] ? 1 : 0]
+                        statusIndex: statusButton.statusIndex
+                        text:  buttonName()
                     }
                     QGCMouseArea {
                         anchors.fill: parent
                         acceptedButtons: Qt.LeftButton
-                        onClicked: function (mouse) {
-                            dropList.vehicle.flightMode = btn.flightModes[dropList.vehicle.flightMode === btn.flightModes[0] ? 1 : 0]
-                        }
+                        onClicked: processButtonPress()
                     }
                 }
 
-                QGCDelayButton{
-                    id:dropBtn
-                    visible: btn.type == 0
+                StatusDelayedButton{
+                    statusIndex: buttonStatus()
+                    id:delayedButton
+                    visible: btn.delayed
                     anchors.fill: parent
-                    text: modelData.name[0]
-                    onActivated:{
-                        dropList.ap.setServo(modelData.servoIndex,modelData.activeValue)
-                        timeout.start()
-                        dropList.enabled = false
-                    }
-                    Timer{
-                        id: timeout
-                        interval: 500
-                        repeat: false
-                        running: false
-                        onTriggered: {
-                            dropList.ap.setServo(modelData.servoIndex,modelData.defaultValue)
-                            dropList.enabled = true
-                        }
+                    text: buttonName()
+                    onActivated:processButtonPress()
+                }
+
+                Timer{
+                    id: timeout
+                    interval: 500
+                    repeat: false
+                    onTriggered: {
+                        dropList.ap.setServo(btn.servoIndex,btn.defaultValue)
+                        statusButton.enabled = true
+                        delayedButton.enabled = true
                     }
                 }
             }
         }
         QGCButton{
             Layout.fillWidth: true
-            text: qsTr("Manage Buttons")
+            text: qsTr("Manage buttons")
             onClicked: servoButtonEditor.createObject(mainWindow).open()
         }
 
@@ -944,10 +972,10 @@ Rectangle {
             id: servoButtonEditor
 
             QGCPopupDialog {
-                title:      qsTr("Buttons Editor")
+                title:      qsTr("Buttons configuration")
                 buttons:    Dialog.Close
-                property real _typeColWidth:   ScreenTools.defaultFontPixelWidth * 15
-                property real _nameColWidth:   ScreenTools.defaultFontPixelWidth * 14
+                property real _typeColWidth:   ScreenTools.defaultFontPixelWidth * 25
+                property real _nameColWidth:   ScreenTools.defaultFontPixelWidth * 20
                 property real _removeColWidth: ScreenTools.defaultFontPixelWidth * 8
                 GridLayout {
                     id: buttonConfigGrid
@@ -960,7 +988,7 @@ Rectangle {
                     }
 
                     QGCLabel {
-                        text: qsTr("Name")
+                        text: qsTr("Label")
                         horizontalAlignment: Qt.AlignHCenter
                         Layout.preferredWidth: _nameColWidth
                     }
@@ -983,7 +1011,7 @@ Rectangle {
                         model: _buttonList.buttons
                         delegate : Item {
                             id: deleg
-                            Layout.columnSpan: 4
+                            Layout.columnSpan: parent.columns
                             Layout.preferredHeight: row.implicitHeight + ScreenTools.defaultFontPixelWidth * 2
                             Layout.preferredWidth: row.implicitWidth + ScreenTools.defaultFontPixelWidth * 2
                             property var btn: modelData
@@ -997,24 +1025,42 @@ Rectangle {
                             RowLayout {
                                 id: row
                                 anchors.centerIn:parent
-                                QGCComboBox {
+
+                                // type section
+                                ColumnLayout {
                                     Layout.preferredWidth: _typeColWidth
-                                    Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
-                                    model: _buttonList.knownButtonTypes()
-                                    currentIndex: deleg.btn.type
-                                    onActivated: (index) => deleg.btn.type = index
+                                    QGCComboBox {
+                                        Layout.fillWidth: true
+                                        Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
+                                        model: _buttonList.knownButtonTypes()
+                                        currentIndex: deleg.btn.type
+                                        onActivated: (index) => deleg.btn.type = index
+                                    }
+
+                                    QGCCheckBoxSlider {
+                                        text: qsTr("Hold to activate")
+                                        Layout.fillWidth:true
+                                        checked: deleg.btn.delayed
+                                        onCheckedChanged: {
+                                            deleg.btn.delayed = checked
+                                        }
+                                    }
                                 }
 
 
+                                // name section
                                 QGCTextField{
-                                    text: deleg.btn.name[0]
                                     Layout.preferredWidth: _nameColWidth
+                                    text: deleg.btn.name[0]
                                     onTextChanged: {
                                         let names = deleg.btn.name
                                         names[0] = text
                                         deleg.btn.name = names
                                     }
                                 }
+
+
+
 
                                 //configuration
 
@@ -1034,7 +1080,7 @@ Rectangle {
                                         LabelledComboBox {
                                             comboBoxPreferredWidth: configGroup.fieldWidth
                                             Layout.fillWidth: true
-                                            label: qsTr("Servo")
+                                            label: qsTr("Servo number")
                                             model: 31
                                             currentIndex: deleg.btn.servoIndex - 1
                                             onActivated: (index) => deleg.btn.servoIndex = index + 1
@@ -1043,7 +1089,7 @@ Rectangle {
                                         RowLayout {
                                             Layout.preferredWidth: parent.width
                                             QGCLabel {
-                                                text: qsTr("Active")
+                                                text: qsTr("Open PWM")
                                             }
                                             QGCTextField {
                                                 text: deleg.btn.activeValue
@@ -1056,7 +1102,7 @@ Rectangle {
                                         RowLayout {
                                             Layout.preferredWidth: parent.width
                                             QGCLabel {
-                                                text: qsTr("Default")
+                                                text: qsTr("Closed PWM")
                                             }
 
                                             QGCTextField {
@@ -1076,7 +1122,7 @@ Rectangle {
 
                                         LabelledComboBox {
                                             comboBoxPreferredWidth: configGroup.fieldWidth
-                                            label: qsTr("Active flight mode")
+                                            label: qsTr("Target mode")
                                             Layout.fillWidth: true
                                             property string selectedMode: deleg.btn.flightModes[0] ?? ""
 
@@ -1092,27 +1138,9 @@ Rectangle {
                                             }
                                         }
 
-                                        RowLayout {
-                                            Layout.preferredWidth: parent.width
-
-                                            QGCLabel {
-                                                text: qsTr("Cancel text")
-                                            }
-
-                                            QGCTextField {
-                                                Layout.alignment: Qt.AlignRight
-                                                text: deleg.btn.name[1]
-                                                Layout.preferredWidth: configGroup.fieldWidth
-                                                onTextChanged: {
-                                                                   let names = deleg.btn.name
-                                                                   names[1] = text
-                                                                   deleg.btn.name = names
-                                                               }
-                                            }
-                                        }
                                         LabelledComboBox {
                                             comboBoxPreferredWidth: configGroup.fieldWidth
-                                            label: qsTr("Cancel flight mode")
+                                            label: qsTr("Alternate mode")
                                             Layout.fillWidth: true
                                             property string selectedMode: deleg.btn.flightModes[1] ?? ""
 
@@ -1125,6 +1153,25 @@ Rectangle {
                                             currentIndex: model.indexOf(selectedMode)
                                             onActivated: (index) => {
                                                     deleg.btn.flightModes[1] = model[index]
+                                            }
+                                        }
+
+                                        RowLayout {
+                                            Layout.preferredWidth: parent.width
+
+                                            QGCLabel {
+                                                text: qsTr("Alternate label")
+                                            }
+
+                                            QGCTextField {
+                                                Layout.alignment: Qt.AlignRight
+                                                text: deleg.btn.name[1]
+                                                Layout.preferredWidth: configGroup.fieldWidth
+                                                onTextChanged: {
+                                                                   let names = deleg.btn.name
+                                                                   names[1] = text
+                                                                   deleg.btn.name = names
+                                                               }
                                             }
                                         }
                                     }

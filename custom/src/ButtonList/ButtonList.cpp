@@ -8,6 +8,7 @@ QString ButtonInfo::flightModesKey = "flightModes";
 QString ButtonInfo::defaultValueKey = "minValue";
 QString ButtonInfo::activeValueKey = "maxValue";
 QString ButtonInfo::servoIndexKey = "servoIndex";
+QString ButtonInfo::delayedValueKey = "delayed";
 
 QStringList ButtonInfo::name() const { return _name; }
 
@@ -139,6 +140,7 @@ void ButtonList::_loadList() {
         info->setServoIndex(settings.value(ButtonInfo::servoIndexKey).toInt());
         info->setDefaultValue(settings.value(ButtonInfo::defaultValueKey).toInt());
         info->setActiveValue(settings.value(ButtonInfo::activeValueKey).toInt());
+        info->setDelayed(settings.value(ButtonInfo::delayedValueKey).toBool());
         _buttons.append(info);
     }
     settings.endArray();
@@ -158,9 +160,21 @@ void ButtonList::_saveList() {
         settings.setValue(ButtonInfo::servoIndexKey, cast->servoIndex());
         settings.setValue(ButtonInfo::defaultValueKey, cast->defaultValue());
         settings.setValue(ButtonInfo::activeValueKey, cast->activeValue());
+        settings.setValue(ButtonInfo::delayedValueKey, cast->delayed());
         indx++;
     }
     settings.endArray();
 }
 
+bool ButtonInfo::delayed() const
+{
+    return _delayed;
+}
 
+void ButtonInfo::setDelayed(bool newDelayed)
+{
+    if (_delayed == newDelayed)
+        return;
+    _delayed = newDelayed;
+    emit delayedChanged();
+}

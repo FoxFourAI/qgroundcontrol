@@ -12,6 +12,7 @@ class ButtonInfo : public QObject {
     Q_PROPERTY(int defaultValue READ defaultValue WRITE setDefaultValue NOTIFY defaultValueChanged FINAL)
     Q_PROPERTY(int servoIndex READ servoIndex WRITE setServoIndex NOTIFY servoIndexChanged FINAL)
     Q_PROPERTY(int activeValue READ activeValue WRITE setActiveValue NOTIFY activeValueChanged FINAL)
+    Q_PROPERTY(bool delayed READ delayed WRITE setDelayed NOTIFY delayedChanged FINAL)
 public:
 
     enum KnownTypes{
@@ -44,9 +45,13 @@ public:
     static QString servoIndexKey;
     static QString defaultValueKey;
     static QString activeValueKey;
+    static QString delayedValueKey;
 
     QStringList flightModes() const;
     void setFlightModes(const QStringList& newFlightModes);
+
+    bool delayed() const;
+    void setDelayed(bool newDelayed);
 
 signals:
     void nameChanged();
@@ -57,6 +62,8 @@ signals:
     void flightModesChanged();
     void holdToActiveChanged();
 
+    void delayedChanged();
+
 private:
     int _type = ServoButton;
     QStringList _name = {"Button", "Cancel"};
@@ -65,6 +72,7 @@ private:
     int _servoIndex = 1;
     QStringList _flightModes = {"Guided", "Auto"};
     bool _holdToActive;
+    bool _delayed = false;
 };
 
 class ButtonList : public QObject {
