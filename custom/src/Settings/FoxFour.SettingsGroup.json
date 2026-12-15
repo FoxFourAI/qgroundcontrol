@@ -235,64 +235,64 @@
         },
         {
             "name": "hudHorizonPitchGap",
-            "shortDesc": "Pitch gap",
+            "shortDesc": "Pitch ladder gap",
             "type": "uint32",
             "default": 10,
             "increment": 10,
             "min": 10,
             "max": 500,
-            "label": "Pitch gap",
-            "keywords":"horizon pitch gap"
+            "label": "Pitch ladder gap",
+            "keywords":"horizon pitch ladder gap"
         },
         {
             "name": "hudHorizonBirdWidth",
-            "shortDesc": "Bird width",
+            "shortDesc": "PI length",
             "type": "uint32",
             "default": 15,
             "increment": 1,
             "min": 1,
             "max": 100,
-            "label": "Bird width",
-            "keywords":"horizon bird width"
+            "label": "PI length",
+            "keywords":"horizon pitch indicator width"
         },
         {
             "name": "hudHorizonPitchLength",
-            "shortDesc": "Pitch length",
+            "shortDesc": "Pitch ladder length",
             "type": "uint32",
             "default": 10,
             "increment": 10,
             "min": 10,
             "max": 500,
-            "label": "Pitch length",
-            "keywords":"horizon pitch length"
+            "label": "Pitch ladder length",
+            "keywords":"horizon pitch ladder length"
         },
         {
             "name": "hudHorizonShowBird",
-            "shortDesc": "Show bird",
+            "shortDesc": "Show Pitch Indicator",
             "type": "bool",
             "default": true,
-            "label": "Bird",
-            "keywords":"horizon bird"
+            "label": "Show Pitch Indicator(PI)",
+            "keywords":"horizon pitch"
         },
         {
             "name": "hudHorizonShowPitch",
-            "shortDesc": "Show pitch",
+            "shortDesc": "Show pitch ladder",
             "type": "bool",
             "default": true,
-            "label": "Pitch",
+            "label": "Pitch Ladder",
             "keywords":"horizon pitch"
         },
         {
             "name": "hudFpi",
-            "shortDesc": "Show FPI",
+            "shortDesc": "Show FPV",
             "type": "bool",
             "default": true,
-            "label": "FPI",
+            "label": "Show Flight Path Vector(FPV)",
             "keywords":"HUD FPI"
         },
         {
             "name": "fpiColor",
-            "shortDesc": "Color of the Flight Path Indicator",
+            "shortDesc": "FPV color",
             "type": "string",
             "default": "#FF0000",
             "label": "FPI Color",
