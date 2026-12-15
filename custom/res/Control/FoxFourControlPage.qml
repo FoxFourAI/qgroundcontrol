@@ -356,21 +356,10 @@ Item {
                         label: fact.label
                         fact: control._settings.hudColor
                     }
-                    RowLayout{
+
+                    LabelledFactValueSlider {
                         visible: hudGroup.showFull
-                        Layout.fillWidth: true
-                        QGCLabel{
-                            Layout.fillWidth: true
-                            text: "Opacity"
-                        }
-                        QGCSlider{
-                            Layout.fillWidth: true
-                            from:0
-                            to:1
-                            stepSize: 0.1
-                            Component.onCompleted: value = _settings.hudOpacity.value
-                            onValueChanged: _settings.hudOpacity.value = value
-                        }
+                        fact: _settings.hudOpacity
                     }
 
                     FactCheckBoxSlider {
@@ -409,6 +398,41 @@ Item {
                         text: fact.label
                         fact: control._settings.hudHorizon
                     }
+
+                    SettingsGroupLayout {
+                        heading: qsTr("Heading settings")
+                        id: horizonConfig
+                        visible: control._settings.hudHorizon.value
+
+                        //Bird facts
+                        FactCheckBoxSlider {
+                            Layout.fillWidth: true
+                            text: fact.label
+                            fact: control._settings.hudHorizonShowBird
+                        }
+                        LabelledFactValueSlider {
+                            visible: control._settings.hudHorizonShowBird.value
+                            fact: control._settings.hudHorizonBirdWidth
+                        }
+
+                        //Pitch facts
+                        FactCheckBoxSlider {
+                            Layout.fillWidth: true
+                            text: fact.label
+                            fact: control._settings.hudHorizonShowPitch
+                        }
+
+                        LabelledFactValueSlider {
+                            visible: control._settings.hudHorizonShowPitch.value
+                            fact: control._settings.hudHorizonPitchGap
+                        }
+
+                        LabelledFactValueSlider {
+                            visible: control._settings.hudHorizonShowPitch.value
+                            fact: control._settings.hudHorizonPitchLength
+                        }
+                    }
+
                     FactCheckBoxSlider {
                         id: fpiEnable
                         visible: hudGroup.showFull
@@ -421,6 +445,22 @@ Item {
                         Layout.fillWidth: true
                         label: fact.label
                         fact: control._settings.fpiColor
+                    }
+
+                    component LabelledFactValueSlider: RowLayout {
+                        Layout.fillWidth: true
+                        required property var fact
+                        QGCLabel {
+                            text: fact.label
+                        }
+                        QGCSlider {
+                            Layout.fillWidth: true
+                            from: fact.min
+                            to: fact.max
+                            value: fact.value
+                            onValueChanged: fact.value = value
+                            stepSize: fact.increment
+                        }
                     }
                 }
             }

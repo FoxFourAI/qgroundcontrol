@@ -121,7 +121,7 @@
         },
         {
             "name": "hudVisible",
-            "shortDesc": "show HUD on the video",
+            "shortDesc": "Show HUD on the video",
             "type": "bool",
             "default": true,
             "label": "HUD",
@@ -187,7 +187,7 @@
         },
         {
             "name": "hudShadow",
-            "shortDesc": "show shadow",
+            "shortDesc": "Show shadow",
             "type": "bool",
             "default": true,
             "label": "Shadow",
@@ -195,7 +195,7 @@
         },
         {
             "name": "hudCompass",
-            "shortDesc": "show compass",
+            "shortDesc": "Show compass",
             "type": "bool",
             "default": true,
             "label": "Compass",
@@ -203,7 +203,7 @@
         },
         {
             "name": "hudRoll",
-            "shortDesc": "show roll indicator",
+            "shortDesc": "Show roll indicator",
             "type": "bool",
             "default": true,
             "label": "Roll",
@@ -211,7 +211,7 @@
         },
         {
             "name": "hudSpeed",
-            "shortDesc": "show speed ladder",
+            "shortDesc": "Show speed ladder",
             "type": "bool",
             "default": true,
             "label": "Speed",
@@ -219,7 +219,7 @@
         },
         {
             "name": "hudAltitude",
-            "shortDesc": "show altitude ladder",
+            "shortDesc": "Show altitude ladder",
             "type": "bool",
             "default": true,
             "label": "Altitude",
@@ -227,23 +227,72 @@
         },
         {
             "name": "hudHorizon",
-            "shortDesc": "show horizon",
+            "shortDesc": "Show horizon",
             "type": "bool",
             "default": true,
             "label": "Horizon",
             "keywords":"HUD horizon"
         },
         {
-            "name": "hudFpi",
-            "shortDesc": "show FPI",
+            "name": "hudHorizonPitchGap",
+            "shortDesc": "Pitch ladder spacing",
+            "type": "uint32",
+            "default": 10,
+            "increment": 10,
+            "min": 10,
+            "max": 500,
+            "label": "Pitch ladder spacing",
+            "keywords":"horizon pitch ladder spacing"
+        },
+        {
+            "name": "hudHorizonBirdWidth",
+            "shortDesc": "PI width",
+            "type": "uint32",
+            "default": 15,
+            "increment": 1,
+            "min": 1,
+            "max": 100,
+            "label": "PI width",
+            "keywords":"horizon pitch indicator width"
+        },
+        {
+            "name": "hudHorizonPitchLength",
+            "shortDesc": "PL width",
+            "type": "uint32",
+            "default": 10,
+            "increment": 10,
+            "min": 10,
+            "max": 500,
+            "label": "PL width",
+            "keywords":"horizon pitch ladder length"
+        },
+        {
+            "name": "hudHorizonShowBird",
+            "shortDesc": "Show Pitch Indicator",
             "type": "bool",
             "default": true,
-            "label": "FPI",
+            "label": "Show Pitch Indicator(PI)",
+            "keywords":"horizon pitch"
+        },
+        {
+            "name": "hudHorizonShowPitch",
+            "shortDesc": "Show pitch ladder(PL)",
+            "type": "bool",
+            "default": true,
+            "label": "Pitch Ladder",
+            "keywords":"horizon pitch"
+        },
+        {
+            "name": "hudFpi",
+            "shortDesc": "Show FPV",
+            "type": "bool",
+            "default": true,
+            "label": "Show Flight Path Vector(FPV)",
             "keywords":"HUD FPI"
         },
         {
             "name": "fpiColor",
-            "shortDesc": "Color of the Flight Path Indicator",
+            "shortDesc": "FPV color",
             "type": "string",
             "default": "#FF0000",
             "label": "FPI Color",

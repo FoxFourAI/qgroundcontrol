@@ -56,6 +56,11 @@ public:
     DEFINE_SETTINGFACT(hudSpeed)
     DEFINE_SETTINGFACT(hudAltitude)
     DEFINE_SETTINGFACT(hudHorizon)
+    DEFINE_SETTINGFACT(hudHorizonPitchGap)
+    DEFINE_SETTINGFACT(hudHorizonBirdWidth)
+    DEFINE_SETTINGFACT(hudHorizonPitchLength)
+    DEFINE_SETTINGFACT(hudHorizonShowBird)
+    DEFINE_SETTINGFACT(hudHorizonShowPitch)
     DEFINE_SETTINGFACT(hudFpi)
 };
 
