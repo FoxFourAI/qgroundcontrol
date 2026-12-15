@@ -235,35 +235,35 @@
         },
         {
             "name": "hudHorizonPitchGap",
-            "shortDesc": "Pitch ladder gap",
+            "shortDesc": "Pitch ladder spacing",
             "type": "uint32",
             "default": 10,
             "increment": 10,
             "min": 10,
             "max": 500,
-            "label": "Pitch ladder gap",
-            "keywords":"horizon pitch ladder gap"
+            "label": "Pitch ladder spacing",
+            "keywords":"horizon pitch ladder spacing"
         },
         {
             "name": "hudHorizonBirdWidth",
-            "shortDesc": "PI length",
+            "shortDesc": "PI width",
             "type": "uint32",
             "default": 15,
             "increment": 1,
             "min": 1,
             "max": 100,
-            "label": "PI length",
+            "label": "PI width",
             "keywords":"horizon pitch indicator width"
         },
         {
             "name": "hudHorizonPitchLength",
-            "shortDesc": "Pitch ladder length",
+            "shortDesc": "PL width",
             "type": "uint32",
             "default": 10,
             "increment": 10,
             "min": 10,
             "max": 500,
-            "label": "Pitch ladder length",
+            "label": "PL width",
             "keywords":"horizon pitch ladder length"
         },
         {
@@ -276,7 +276,7 @@
         },
         {
             "name": "hudHorizonShowPitch",
-            "shortDesc": "Show pitch ladder",
+            "shortDesc": "Show pitch ladder(PL)",
             "type": "bool",
             "default": true,
             "label": "Pitch Ladder",
