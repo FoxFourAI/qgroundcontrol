@@ -1,8 +1,9 @@
 #include "StatusHandler.h"
 
 #include "AppMessages.h"
-#include "Vehicle.h"
 #include "FoxFourAutoPilotPlugin.h"
+#include "Vehicle.h"
+
 StatusHandler::StatusHandler(Vehicle* vehicle, QObject* parent) : QObject(parent), _vehicle(vehicle)
 {
     connect(_vehicle, &Vehicle::mavlinkMessageReceived, this, &StatusHandler::handleMavlinkMessage);
@@ -10,7 +11,9 @@ StatusHandler::StatusHandler(Vehicle* vehicle, QObject* parent) : QObject(parent
 
 void StatusHandler::handleMavlinkMessage(const mavlink_message_t& msg)
 {
-    int currentCompId = reinterpret_cast<FoxFourAutoPilotPlugin*>(_vehicle->autopilotPlugin())->onboardComputersManager()->currentComputerComponent();
+    int currentCompId = reinterpret_cast<FoxFourAutoPilotPlugin*>(_vehicle->autopilotPlugin())
+                            ->onboardComputersManager()
+                            ->currentComputerComponent();
     if (msg.msgid != MAVLINK_MSG_ID_ONBOARD_COMPUTER_STATUS || msg.compid != currentCompId) {
         return;
     }
@@ -42,8 +45,10 @@ void StatusHandler::handleMavlinkMessage(const mavlink_message_t& msg)
         QString fsType = _storageTypes[decoded.storage_type[i] >> 16];
         storageInfo["type"] = _storageNames[decoded.storage_type[i] & 0xFF];
         storageInfo["fsType"] = fsType;
-        if(_badStorageTypes.contains(fsType) && !_warningShown) {
-            QGC::showCriticalVehicleMessage("Wrong filesystem detected! Maximum size of secure logs or captured video is 4 GB!\n Consider changing filesystem type!");
+        if (_badStorageTypes.contains(fsType) && !_warningShown) {
+            QGC::showCriticalVehicleMessage(
+                "Wrong filesystem detected! Maximum size of secure logs or captured video is 4 GB!\n Consider changing "
+                "filesystem type!");
             _warningShown = true;
         }
         storageInfo["usage"] = static_cast<double>(static_cast<uint64_t>(decoded.storage_usage[i]) << 20) / 1e9;

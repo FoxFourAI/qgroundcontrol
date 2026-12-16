@@ -3,7 +3,6 @@
 #include <QtCore/QList>
 #include <QtPositioning/QGeoCoordinate>
 #include <QtPositioning/QGeoRectangle>
-
 #include <memory>
 
 #include "QGCTile.h"
@@ -20,9 +19,10 @@ class OGRSpatialReference;
 class MissionTileCollector
 {
 public:
-    struct Options {
-        int    zoom = 16;
-        double pathBufferM = 2000.0;   // half-width of the corridor around the flight path
+    struct Options
+    {
+        int zoom = 16;
+        double pathBufferM = 2000.0;  // half-width of the corridor around the flight path
     };
 
     /// false when QGC is built without GDAL (GDAL_DISABLE) or GDAL lacks GEOS support
@@ -37,21 +37,24 @@ public:
     /// Empty if !isAvailable()
     QList<QGCTile> tiles(const Options& opt) const;
 
-    bool           isEmpty()     const { return _paths.isEmpty() && _polygons.isEmpty() && _circles.isEmpty(); }
+    bool isEmpty() const { return _paths.isEmpty() && _polygons.isEmpty() && _circles.isEmpty(); }
+
     /// Bounding box of the given tiles at their highest zoom level. Invalid if !isAvailable().
     static QGeoRectangle tileBounds(const QList<QGCTile>& tiles);
 
 private:
-    struct Circle {
+    struct Circle
+    {
         QGeoCoordinate center;
-        double         radiusM;
+        double radiusM;
     };
 
     /// Buffered paths, circles and polygons, unioned, in the target SRS.
     /// Edges are densified to maxSegmentLength (target SRS units) before reprojection.
-    std::unique_ptr<OGRGeometry> _coverage(const Options& opt, const OGRSpatialReference& target, double maxSegmentLength) const;
+    std::unique_ptr<OGRGeometry> _coverage(const Options& opt, const OGRSpatialReference& target,
+                                           double maxSegmentLength) const;
 
     QList<QList<QGeoCoordinate>> _paths;
     QList<QList<QGeoCoordinate>> _polygons;
-    QList<Circle>                _circles;
+    QList<Circle> _circles;
 };

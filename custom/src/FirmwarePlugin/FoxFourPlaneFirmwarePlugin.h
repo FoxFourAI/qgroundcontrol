@@ -17,12 +17,12 @@ class FoxFourPlaneFirmwarePlugin : public ArduPlaneFirmwarePlugin
 {
     Q_OBJECT
 public:
+    AutoPilotPlugin* autopilotPlugin(Vehicle* vehicle) const final;
+    MavlinkCameraControlInterface* createCameraControl(const mavlink_camera_information_t* info, Vehicle* vehicle,
+                                                       int compID, QObject* parent) const;
+    const QVariantList& toolIndicators(const Vehicle* vehicle);
 
-    AutoPilotPlugin *autopilotPlugin(Vehicle *vehicle) const final;
-    MavlinkCameraControlInterface *createCameraControl(const mavlink_camera_information_t *info, Vehicle *vehicle, int compID, QObject *parent) const;
-    const QVariantList &toolIndicators(const Vehicle *vehicle);
 private:
     QVariantList _toolIndicatorList;
     ParameterMetaData* _createParameterMetaData();
-
 };

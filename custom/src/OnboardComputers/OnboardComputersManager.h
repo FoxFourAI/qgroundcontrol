@@ -9,10 +9,10 @@
 
 #pragma once
 
+#include <QGeoCoordinate>
 #include <QtCore/QElapsedTimer>
 #include <QtCore/QLoggingCategory>
 #include <QtCore/QTimer>
-#include <QGeoCoordinate>
 
 #include "MAVLinkLib.h"
 #include "QmlObjectListModel.h"
@@ -23,26 +23,27 @@ class Vehicle;
 
 //-----------------------------------------------------------------------------
 /// Onboard Computers Manager
-class OnboardComputersManager : public QObject {
+class OnboardComputersManager : public QObject
+{
     Q_OBJECT
 
-    Q_PROPERTY(int currentComputerComponent            READ currentComputerComponent WRITE setCurrentComputerComponent NOTIFY currentComputerComponentChanged)
-    Q_PROPERTY(QList<QVariantMap>computersInfo         READ computersInfo                                              NOTIFY computersInfoChanged)
+    Q_PROPERTY(int currentComputerComponent READ currentComputerComponent WRITE setCurrentComputerComponent NOTIFY
+                   currentComputerComponentChanged)
+    Q_PROPERTY(QList<QVariantMap> computersInfo READ computersInfo NOTIFY computersInfoChanged)
 public:
-    OnboardComputersManager(Vehicle* vehicle, QObject *parent=nullptr);
+    OnboardComputersManager(Vehicle* vehicle, QObject* parent = nullptr);
     virtual ~OnboardComputersManager() = default;
 
     static void registerQmlTypes();
 
-    //current computer
-    int currentComputerComponent()                   { return _currentComputerComponent; }  ///< Current selected computer component
+    // current computer
+    int currentComputerComponent() { return _currentComputerComponent; }  ///< Current selected computer component
 
     // virtual
-    virtual void        setCurrentComputerComponent(int sel);
+    virtual void setCurrentComputerComponent(int sel);
 
-    QList<QVariantMap>  computersInfo();
-    QVariantMap         computerInfo(uint8_t compId);
-
+    QList<QVariantMap> computersInfo();
+    QVariantMap computerInfo(uint8_t compId);
 
     virtual void rebootAllOnboardComputers();
 
@@ -51,10 +52,11 @@ public:
      * \brief send an external position estimate command to the current onboard computer running a navigation algorithm.
      */
     Q_INVOKABLE virtual void sendExternalPositionEstimate(const QGeoCoordinate& coord);
-    Q_INVOKABLE virtual bool checkVersion(QString desctiption,int major,int minor=0,int patch=0);
+    Q_INVOKABLE virtual bool checkVersion(QString desctiption, int major, int minor = 0, int patch = 0);
 
     // This is public to avoid some circular include problems caused by statics
-    class OnboardComputerStruct {
+    class OnboardComputerStruct
+    {
     public:
         OnboardComputerStruct(uint8_t compId_, Vehicle* vehicle_);
         OnboardComputerStruct() = default;
@@ -62,33 +64,34 @@ public:
         uint8_t compId{0};
         uint8_t infoRequestCnt{0};
 
-        struct OsVersion{
+        struct OsVersion
+        {
             uint8_t major{0};
             uint8_t minor{0};
             uint8_t patch{0};
             uint8_t firmwareVersion{0};
-            bool compatible(OsVersion& other) const{
-                return major == other.major &&
-                    (minor > other.minor ||
-                    (minor == other.minor && patch >= other.patch));
-            }
-            bool isValid() const {
-                return major != 0 || minor != 0 || patch != 0;
-            }
-            void fromUint32(uint32_t value) {
-                firmwareVersion = (value >> 0 ) & 0xFF;
-                patch           = (value >> 8 ) & 0xFF;
-                minor           = (value >> 16) & 0xFF;
-                major           = (value >> 24) & 0xFF;
+
+            bool compatible(OsVersion& other) const
+            {
+                return major == other.major && (minor > other.minor || (minor == other.minor && patch >= other.patch));
             }
 
-            uint32_t toUint32() const {
-                return (uint32_t(firmwareVersion) << 0)  |
-                       (uint32_t(patch)           << 8)  |
-                       (uint32_t(minor)           << 16) |
-                       (uint32_t(major)           << 24);
+            bool isValid() const { return major != 0 || minor != 0 || patch != 0; }
+
+            void fromUint32(uint32_t value)
+            {
+                firmwareVersion = (value >> 0) & 0xFF;
+                patch = (value >> 8) & 0xFF;
+                minor = (value >> 16) & 0xFF;
+                major = (value >> 24) & 0xFF;
             }
-        }osVersion;
+
+            uint32_t toUint32() const
+            {
+                return (uint32_t(firmwareVersion) << 0) | (uint32_t(patch) << 8) | (uint32_t(minor) << 16) |
+                       (uint32_t(major) << 24);
+            }
+        } osVersion;
 
         mavlink_companion_version_t info;
         Vehicle* vehicle{nullptr};
@@ -100,7 +103,7 @@ signals:
     void streamChanged();
     void onboardComputerTimeout(uint8_t compID);
     void onboardComputerInfoUpdated(uint8_t compID);
-    void onboardComputerInfoRecieveError( uint8_t compID);
+    void onboardComputerInfoRecieveError(uint8_t compID);
     void computersListChanged();
     void computersInfoChanged();
 
@@ -117,8 +120,8 @@ protected:
     Vehicle* _vehicle = nullptr;
     bool _vehicleReadyState = false;
     int _currentComputerComponent = 0;
-    const int _companionVersionMaxRetryCount=2;
-    const int _timeoutCheckInterval=2000;
-    QTimer    _timeoutCheckTimer;
+    const int _companionVersionMaxRetryCount = 2;
+    const int _timeoutCheckInterval = 2000;
+    QTimer _timeoutCheckTimer;
     QMap<uint8_t, OnboardComputerStruct> _onboardComputers;
 };

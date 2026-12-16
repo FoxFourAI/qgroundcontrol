@@ -1,6 +1,7 @@
 #pragma once
 
 #include "QGCCameraManager.h"
-class FoxFourCameraManager: public QGCCameraManager{
 
+class FoxFourCameraManager : public QGCCameraManager
+{
 };

@@ -3,12 +3,14 @@
 #include "CopterState.h"
 #include "Fact.h"
 
-class CopterMission : public CopterState{
+class CopterMission : public CopterState
+{
     Q_OBJECT
     Q_PROPERTY(QList<Fact*> tunableParameters READ tunableParameters NOTIFY tunableParametersChanged FINAL)
     Q_PROPERTY(bool parametersReady READ parametersReady NOTIFY parametersReadyChanged FINAL)
 public:
-    enum Type{
+    enum Type
+    {
         Disable = -1,
         Hover,
         TerminalAttack,
@@ -35,13 +37,12 @@ private slots:
     void _update() override;
 
 private:
-    static const QMap<Type,int>     type2index;
-    static const QMap<Type,QString> type2name;
+    static const QMap<Type, int> type2index;
+    static const QMap<Type, QString> type2name;
     Type _type;
     int _missionIndx = -1;
     Fact* _missionChangeFact = nullptr;
     QStringList _requiredParameters;
     QList<Fact*> _tunableParameters;
     bool _parametersReady = false;
-
 };

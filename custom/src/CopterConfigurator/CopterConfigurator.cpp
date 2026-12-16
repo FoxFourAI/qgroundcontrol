@@ -1,7 +1,8 @@
 #include "CopterConfigurator.h"
-#include "Vehicle.h"
-#include "ParameterManager.h"
+
 #include "FoxFourAutoPilotPlugin.h"
+#include "ParameterManager.h"
+#include "Vehicle.h"
 
 CopterConfigurator::CopterConfigurator(Vehicle* vehicle, QObject* parent) : QObject(parent), _vehicle(vehicle)
 {
@@ -24,22 +25,24 @@ void CopterConfigurator::_init()
 const QString CopterConfigurator::_frameTypeFact{"GUID_FRAME_TYPE"};
 const QString CopterConfigurator::_missnFact{"MISSN_GUID_TYPE"};
 
-void CopterConfigurator::refresh() {
-    int componentId = qobject_cast<FoxFourAutoPilotPlugin*>(_vehicle->autopilotPlugin())->onboardComputersManager()->currentComputerComponent();
-    _vehicle->parameterManager()->refreshParameter(componentId,_frameTypeFact, false);
-    _vehicle->parameterManager()->refreshParameter(componentId,_missnFact, false);
+void CopterConfigurator::refresh()
+{
+    int componentId = qobject_cast<FoxFourAutoPilotPlugin*>(_vehicle->autopilotPlugin())
+                          ->onboardComputersManager()
+                          ->currentComputerComponent();
+    _vehicle->parameterManager()->refreshParameter(componentId, _frameTypeFact, false);
+    _vehicle->parameterManager()->refreshParameter(componentId, _missnFact, false);
 
-    for (auto *type:_types) {
+    for (auto* type : _types) {
         type->refresh();
     }
-
 }
 
 void CopterConfigurator::clear()
 {
-   for (auto *type: _types) {
-       type->setStatus(CopterType::Status::Disable);
-   }
+    for (auto* type : _types) {
+        type->setStatus(CopterType::Status::Disable);
+    }
 }
 
 QList<CopterType*> CopterConfigurator::copterTypes() const

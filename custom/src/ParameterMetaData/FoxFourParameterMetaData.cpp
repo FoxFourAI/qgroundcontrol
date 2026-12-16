@@ -15,7 +15,8 @@ void FoxFourParameterMetaData::parseParameterJson(const QJsonObject& json)
     QString errorString;
     const QString vgmMetaDataFile = ":/json/parameters.metadata.json";
     if (!JsonParsing::isJsonFile(vgmMetaDataFile, doc, errorString)) {
-        qCWarning(FoxFourParameterMetaDataLog) << "Unable to open parameter meta data file:" << vgmMetaDataFile << errorString;
+        qCWarning(FoxFourParameterMetaDataLog)
+            << "Unable to open parameter meta data file:" << vgmMetaDataFile << errorString;
         return;
     }
     if (!doc.isObject()) {
