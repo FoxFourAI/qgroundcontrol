@@ -1,23 +1,26 @@
 #pragma once
 
 #include "APM/APMAutoPilotPlugin.h"
-#include "EKSources/EKSources.h"
-#include "OnboardComputersManager.h"
-#include "VioGpsComparer/VioGpsComparer.h"
 #include "ButtonList/ButtonList.h"
-#include "MapMatching/MapMatching.h"
-#include "VioTrajectory/VioTrajectoryPoints.h"
 #include "CopterConfigurator/CopterConfigurator.h"
-#include "StatusHandler/StatusHandler.h"
 #include "Dialect/VGMDialect.h"
-#include "FtpComponentManager/FtpComponentManager.h"
 #include "EKFStatusReportHandler/EKFStatusReportHandler.h"
+#include "EKSources/EKSources.h"
+#include "FtpComponentManager/FtpComponentManager.h"
+#include "MapMatching/MapMatching.h"
+#include "OnboardComputersManager.h"
+#include "StatusHandler/StatusHandler.h"
+#include "VioGpsComparer/VioGpsComparer.h"
+#include "VioTrajectory/VioTrajectoryPoints.h"
 
 class Vehicle;
 class FoxFourCameraControl;
-class FoxFourAutoPilotPlugin : public APMAutoPilotPlugin {
+
+class FoxFourAutoPilotPlugin : public APMAutoPilotPlugin
+{
     Q_OBJECT
-    Q_PROPERTY(OnboardComputersManager* onboardComputersManager READ onboardComputersManager MEMBER _onboardComputersMngr)
+    Q_PROPERTY(
+        OnboardComputersManager* onboardComputersManager READ onboardComputersManager MEMBER _onboardComputersMngr)
     Q_PROPERTY(VioGpsComparer* vioGpsComparer MEMBER _vioGpsComparer NOTIFY childsCreated)
     Q_PROPERTY(EKSources* ekSources MEMBER _ekSources NOTIFY childsCreated)
     Q_PROPERTY(ButtonList* buttonList MEMBER _buttonList NOTIFY childsCreated)
@@ -42,11 +45,17 @@ public:
     Q_INVOKABLE void setEK3Source(int index);
     Q_INVOKABLE void setServo(int servo, int value);
     Q_INVOKABLE void sendExternalPositionEstimate(const QGeoCoordinate& coords);
-    MapMatching* mapMatching() {return _mapMatching;}
+
+    MapMatching* mapMatching() { return _mapMatching; }
+
     bool isDropper() { return _isDropper; }
+
     OnboardComputersManager* onboardComputersManager();
-    CopterConfigurator* configurator() {return _configurator;}
-    bool exposureAvailable() {return _exposureAvailable;}
+
+    CopterConfigurator* configurator() { return _configurator; }
+
+    bool exposureAvailable() { return _exposureAvailable; }
+
 signals:
     void exposureAvailableChanged();
     void storageCapacityChanged();
@@ -75,6 +84,5 @@ private:
     CopterConfigurator* _configurator = nullptr;
     QMetaObject::Connection _cameraConnection;
     VGMDialect* _dialectHandler = nullptr;
-    FtpComponentManager *_ftpCompMgr = nullptr;
-
+    FtpComponentManager* _ftpCompMgr = nullptr;
 };

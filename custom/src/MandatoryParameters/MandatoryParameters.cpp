@@ -8,11 +8,18 @@
 #include "ParameterManager.h"
 #include "Vehicle.h"
 
-MandatoryParameters::MandatoryParameters(QObject* parent) : QObject(parent) { _loadParameters(); }
+MandatoryParameters::MandatoryParameters(QObject* parent) : QObject(parent)
+{
+    _loadParameters();
+}
 
-MandatoryParameters::~MandatoryParameters() { _saveParameters(); }
+MandatoryParameters::~MandatoryParameters()
+{
+    _saveParameters();
+}
 
-const QVariantMap MandatoryParameters::parameters() {
+const QVariantMap MandatoryParameters::parameters()
+{
     QVariantMap result;
     for (auto it = _parameters.begin(); it != _parameters.end(); ++it) {
         result[componentNames[it.key()]] = it.value();
@@ -20,12 +27,13 @@ const QVariantMap MandatoryParameters::parameters() {
     return result;
 }
 
-const QMap<MandatoryParameters::ComponentType, QStringList>& MandatoryParameters::rawParameters() {
+const QMap<MandatoryParameters::ComponentType, QStringList>& MandatoryParameters::rawParameters()
+{
     return _parameters;
 }
 
-void MandatoryParameters::toggleParameter(const QString& parameter, const int componentId) {
-
+void MandatoryParameters::toggleParameter(const QString& parameter, const int componentId)
+{
     Vehicle* vehicle = MultiVehicleManager::instance()->activeVehicle();
 
     if (vehicle == nullptr) {
@@ -40,7 +48,6 @@ void MandatoryParameters::toggleParameter(const QString& parameter, const int co
         return;
     }
 
-
     ComponentType type = componentId == 1 ? ComponentType::FCU : ComponentType::VGM;
 
     // if we already have the parameter in the list, removing it
@@ -51,13 +58,13 @@ void MandatoryParameters::toggleParameter(const QString& parameter, const int co
     }
 
     emit parametersChanged();
-
 }
 
-void MandatoryParameters::removeParameter(const QString& parameter) {
-    //nuke all entries of the parameter
+void MandatoryParameters::removeParameter(const QString& parameter)
+{
+    // nuke all entries of the parameter
     bool parameterDeleted = false;
-    for (auto &paramGroup: _parameters) {
+    for (auto& paramGroup : _parameters) {
         parameterDeleted |= paramGroup.removeOne(parameter);
     }
     if (parameterDeleted) {
@@ -65,7 +72,8 @@ void MandatoryParameters::removeParameter(const QString& parameter) {
     }
 }
 
-void MandatoryParameters::_loadParameters() {
+void MandatoryParameters::_loadParameters()
+{
     QSettings settings;
     settings.beginGroup(_groupKey);
     for (int compType = ComponentType::FCU; compType != ComponentType::Unknown; ++compType) {
@@ -80,7 +88,8 @@ void MandatoryParameters::_loadParameters() {
 
 const QString MandatoryParameters::_groupKey = "mandatoryParams";
 
-void MandatoryParameters::_saveParameters() {
+void MandatoryParameters::_saveParameters()
+{
     QSettings settings;
     settings.beginGroup(_groupKey);
     for (int compType = ComponentType::FCU; compType != ComponentType::Unknown; ++compType) {
@@ -89,7 +98,8 @@ void MandatoryParameters::_saveParameters() {
     settings.endGroup();
 }
 
-void MandatoryParameters::loadDefaultParameters() {
+void MandatoryParameters::loadDefaultParameters()
+{
     // TODO: add default parameters that are essential for show all UI elements in QGC.
     _parameters[ComponentType::FCU] = {
         "FRAME_CLASS",     "COMPASS_AUTODEC", "COMPASS_AUTO_ROT", "COMPASS_CAL_FIT", "COMPASS_DEC",    "COMPASS_DEV_ID",
@@ -105,8 +115,9 @@ void MandatoryParameters::loadDefaultParameters() {
     emit parametersChanged();
 }
 
-bool MandatoryParameters::isMandatory(const QString parameterName) {
-    for (auto paramGroup: _parameters) {
+bool MandatoryParameters::isMandatory(const QString parameterName)
+{
+    for (auto paramGroup : _parameters) {
         if (paramGroup.contains(parameterName)) {
             return true;
         }
@@ -114,13 +125,14 @@ bool MandatoryParameters::isMandatory(const QString parameterName) {
     return false;
 }
 
-void MandatoryParameters::pullAllParameters() {
+void MandatoryParameters::pullAllParameters()
+{
     Vehicle* vehicle = MultiVehicleManager::instance()->activeVehicle();
 
     if (vehicle == nullptr) {
         return;
     }
 
-    ParameterManager* mgr= vehicle->parameterManager();
+    ParameterManager* mgr = vehicle->parameterManager();
     mgr->pullAllParameters();
 }

@@ -8,24 +8,28 @@
  ****************************************************************************/
 
 #include "FoxFourCopterFirmwarePlugin.h"
-#include "FoxFourAutoPilotPlugin.h"
-#include "Vehicle.h"
+
 #include "Camera/FoxFourCameraControl.h"
+#include "FoxFourAutoPilotPlugin.h"
 #include "ParameterMetaData/FoxFourParameterMetaData.h"
-AutoPilotPlugin* FoxFourCopterFirmwarePlugin::autopilotPlugin(Vehicle *vehicle) const
+#include "Vehicle.h"
+
+AutoPilotPlugin* FoxFourCopterFirmwarePlugin::autopilotPlugin(Vehicle* vehicle) const
 {
     return new FoxFourAutoPilotPlugin(vehicle, vehicle);
 }
 
-MavlinkCameraControlInterface *FoxFourCopterFirmwarePlugin::createCameraControl(const mavlink_camera_information_t *info, Vehicle *vehicle, int compID, QObject *parent) const
+MavlinkCameraControlInterface* FoxFourCopterFirmwarePlugin::createCameraControl(
+    const mavlink_camera_information_t* info, Vehicle* vehicle, int compID, QObject* parent) const
 {
-    return new FoxFourCameraControl(info,vehicle,compID,parent);
+    return new FoxFourCameraControl(info, vehicle, compID, parent);
 }
 
-const QVariantList &FoxFourCopterFirmwarePlugin::toolIndicators(const Vehicle *vehicle)
+const QVariantList& FoxFourCopterFirmwarePlugin::toolIndicators(const Vehicle* vehicle)
 {
-    if(_toolIndicatorList.isEmpty()){
-        _toolIndicatorList.append(QVariant::fromValue(QUrl::fromUserInput("qrc:/Custom/qml/Toolbar/CopterIndicator.qml")));
+    if (_toolIndicatorList.isEmpty()) {
+        _toolIndicatorList.append(
+            QVariant::fromValue(QUrl::fromUserInput("qrc:/Custom/qml/Toolbar/CopterIndicator.qml")));
         _toolIndicatorList.append(QVariant::fromValue(QUrl::fromUserInput("qrc:/Custom/qml/Toolbar/VioIndicator.qml")));
         _toolIndicatorList.append(ArduCopterFirmwarePlugin::toolIndicators(vehicle));
 #ifdef SNS_ENABLE
@@ -37,7 +41,8 @@ const QVariantList &FoxFourCopterFirmwarePlugin::toolIndicators(const Vehicle *v
     return _toolIndicatorList;
 }
 
-ParameterMetaData* FoxFourCopterFirmwarePlugin::_createParameterMetaData() {
-    //returning custom parameters metadata
+ParameterMetaData* FoxFourCopterFirmwarePlugin::_createParameterMetaData()
+{
+    // returning custom parameters metadata
     return new FoxFourParameterMetaData(this);
 }

@@ -1,4 +1,5 @@
 #include "ButtonList.h"
+
 #include "Vehicle.h"
 
 //====================ButtonInfo part========================
@@ -10,9 +11,13 @@ QString ButtonInfo::activeValueKey = "maxValue";
 QString ButtonInfo::servoIndexKey = "servoIndex";
 QString ButtonInfo::delayedValueKey = "delayed";
 
-QStringList ButtonInfo::name() const { return _name; }
+QStringList ButtonInfo::name() const
+{
+    return _name;
+}
 
-void ButtonInfo::setName(const QStringList& newName) {
+void ButtonInfo::setName(const QStringList& newName)
+{
     if (_name == newName) {
         return;
     }
@@ -20,18 +25,28 @@ void ButtonInfo::setName(const QStringList& newName) {
     emit nameChanged();
 }
 
-int ButtonInfo::defaultValue() const { return _defaultValue; }
+int ButtonInfo::defaultValue() const
+{
+    return _defaultValue;
+}
 
-void ButtonInfo::setDefaultValue(int newDefaultValue) {
-    if (_defaultValue == newDefaultValue) return;
+void ButtonInfo::setDefaultValue(int newDefaultValue)
+{
+    if (_defaultValue == newDefaultValue)
+        return;
     _defaultValue = newDefaultValue;
     emit defaultValueChanged();
 }
 
-int ButtonInfo::activeValue() const { return _activeValue; }
+int ButtonInfo::activeValue() const
+{
+    return _activeValue;
+}
 
-void ButtonInfo::setActiveValue(int newActiveValue) {
-    if (_activeValue == newActiveValue) return;
+void ButtonInfo::setActiveValue(int newActiveValue)
+{
+    if (_activeValue == newActiveValue)
+        return;
     _activeValue = newActiveValue;
     emit activeValueChanged();
 }
@@ -56,14 +71,13 @@ int ButtonInfo::type() const
 
 void ButtonInfo::setType(int newType)
 {
-    if (_type == newType ||
-        _type <= KnownTypes::Unknown ||
-        _type >= KnownTypes::KnownTypesEnd) {
+    if (_type == newType || _type <= KnownTypes::Unknown || _type >= KnownTypes::KnownTypesEnd) {
         return;
     }
     _type = newType;
     emit typeChanged();
 }
+
 QStringList ButtonInfo::flightModes() const
 {
     return _flightModes;
@@ -80,7 +94,8 @@ void ButtonInfo::setFlightModes(const QStringList& newFlightModes)
 //====================ButtonList part========================
 QString ButtonList::listKey = "ServoButtons";
 
-ButtonList::ButtonList(Vehicle* vehicle, QObject* parent) : QObject(parent), _vehicle(vehicle) {
+ButtonList::ButtonList(Vehicle* vehicle, QObject* parent) : QObject(parent), _vehicle(vehicle)
+{
     _loadList();
 }
 
@@ -90,9 +105,13 @@ ButtonList::~ButtonList()
     clear();
 }
 
-QList<QObject*> ButtonList::buttons() { return _buttons; }
+QList<QObject*> ButtonList::buttons()
+{
+    return _buttons;
+}
 
-void ButtonList::clear() {
+void ButtonList::clear()
+{
     for (auto entry : _buttons) {
         entry->deleteLater();
     }
@@ -100,7 +119,8 @@ void ButtonList::clear() {
     emit listChanged();
 }
 
-void ButtonList::removeAt(int indx) {
+void ButtonList::removeAt(int indx)
+{
     if (indx < 0 || indx >= _buttons.size()) {
         return;
     }
@@ -108,9 +128,9 @@ void ButtonList::removeAt(int indx) {
     emit listChanged();
 }
 
-void ButtonList::remove(QObject *entry)
+void ButtonList::remove(QObject* entry)
 {
-    if(_buttons.contains(entry)) {
+    if (_buttons.contains(entry)) {
         _buttons.takeAt(_buttons.indexOf(entry))->deleteLater();
     }
 }
@@ -121,11 +141,13 @@ void ButtonList::append()
     emit listChanged();
 }
 
-QStringList ButtonList::knownButtonTypes() {
+QStringList ButtonList::knownButtonTypes()
+{
     return {"Servo", "Flight mode"};
 }
 
-void ButtonList::_loadList() {
+void ButtonList::_loadList()
+{
     QSettings settings;
     int size = settings.beginReadArray(listKey);
     if (size == 0) {
@@ -147,7 +169,8 @@ void ButtonList::_loadList() {
     emit listChanged();
 }
 
-void ButtonList::_saveList() {
+void ButtonList::_saveList()
+{
     QSettings settings;
     settings.beginWriteArray(listKey);
     int indx = 0;

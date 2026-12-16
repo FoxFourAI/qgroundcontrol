@@ -1,8 +1,6 @@
 #include "FoxFourSettings.h"
 
-DECLARE_SETTINGGROUP(FoxFour, "FoxFour")
-{
-}
+DECLARE_SETTINGGROUP(FoxFour, "FoxFour") {}
 
 DECLARE_SETTINGSFACT(FoxFourSettings, minimalMode)
 DECLARE_SETTINGSFACT(FoxFourSettings, useFTP)
@@ -39,4 +37,3 @@ DECLARE_SETTINGSFACT(FoxFourSettings, hudHorizonPitchLength)
 DECLARE_SETTINGSFACT(FoxFourSettings, hudHorizonShowBird)
 DECLARE_SETTINGSFACT(FoxFourSettings, hudHorizonShowPitch)
 DECLARE_SETTINGSFACT(FoxFourSettings, hudFpi)
-

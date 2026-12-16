@@ -1,7 +1,9 @@
 #include "CopterType.h"
+
 #include <QTimer>
-#include "Vehicle.h"
+
 #include "ParameterManager.h"
+#include "Vehicle.h"
 
 const QMap<CopterType::Type, QString> CopterType::type2name = {
     {Kamikaze, "Kamikaze"}, {Plane, "Plane"}, {Bomber, "Bomber"}, {Photolit, "Photolit"}};
@@ -87,12 +89,19 @@ CopterType::CopterType(Type type, Vehicle* vehicle, QObject* parent) : CopterSta
     connect(vehicle->parameterManager(), &ParameterManager::factAdded, this, &CopterType::_handleFacts);
     switch (type) {
         case Kamikaze:
-            _missions.append(new CopterMission(CopterMission::Disable, {"MISSN_AUTONOMY", "MISSN_ONE_WAY"}, _vehicle, this));
+            _missions.append(
+                new CopterMission(CopterMission::Disable, {"MISSN_AUTONOMY", "MISSN_ONE_WAY"}, _vehicle, this));
             _missions.append(new CopterMission(CopterMission::Hover, {"MISSN_AUTONOMY"}, _vehicle, this));
-            _missions.append(new CopterMission(CopterMission::TerminalAttack, {"MISSN_AUTONOMY", "MISSN_TERM_VEL", "MISSN_ONE_WAY"}, _vehicle, this));
+            _missions.append(new CopterMission(CopterMission::TerminalAttack,
+                                               {"MISSN_AUTONOMY", "MISSN_TERM_VEL", "MISSN_ONE_WAY"}, _vehicle, this));
             _missions.append(new CopterMission(CopterMission::Tuning, {"MISSN_AUTONOMY"}, _vehicle, this));
-            _missions.append(new CopterMission(CopterMission::Cruise, {"MISSN_AUTONOMY", "MISSN_CRUISE_VEL", "MISSN_ONE_WAY"}, _vehicle, this));
-            _missions.append(new CopterMission(CopterMission::TerminalBombing, {"MISSN_AUTONOMY", "MISSN_BOMB_BIAS", "MISSN_ASCEND_ALT", "MISSN_BOMB_ALT", "MISSN_TERM_VEL", "MISSN_DRP_SRV_N", "MISSN_DRP_SRV_PW"}, _vehicle, this));
+            _missions.append(new CopterMission(
+                CopterMission::Cruise, {"MISSN_AUTONOMY", "MISSN_CRUISE_VEL", "MISSN_ONE_WAY"}, _vehicle, this));
+            _missions.append(
+                new CopterMission(CopterMission::TerminalBombing,
+                                  {"MISSN_AUTONOMY", "MISSN_BOMB_BIAS", "MISSN_ASCEND_ALT", "MISSN_BOMB_ALT",
+                                   "MISSN_TERM_VEL", "MISSN_DRP_SRV_N", "MISSN_DRP_SRV_PW"},
+                                  _vehicle, this));
             break;
         case Plane:
             _missions.append(new CopterMission(CopterMission::Disable, {}, _vehicle, this));
@@ -102,11 +111,13 @@ CopterType::CopterType(Type type, Vehicle* vehicle, QObject* parent) : CopterSta
         case Bomber:
             _missions.append(new CopterMission(CopterMission::Disable, {}, _vehicle, this));
             _missions.append(new CopterMission(CopterMission::Hover, {}, _vehicle, this));
-            _missions.append(new CopterMission(CopterMission::VisualPosHold,{}, _vehicle, this));
+            _missions.append(new CopterMission(CopterMission::VisualPosHold, {}, _vehicle, this));
             _missions.append(new CopterMission(CopterMission::Tuning, {}, _vehicle, this));
             _missions.append(new CopterMission(CopterMission::Cruise, {"MISSN_CRUISE_VEL"}, _vehicle, this));
-            _missions.append(new CopterMission(CopterMission::SupplyDelivery,{"MISSN_DRP_ALT", "MISSN_DRP_SPD_DN", "MISSN_DRP_SPD_UP", "MISSN_DRP_SRV_N", "MISSN_DRP_SRV_PW"},
-                                               _vehicle, this));
+            _missions.append(new CopterMission(
+                CopterMission::SupplyDelivery,
+                {"MISSN_DRP_ALT", "MISSN_DRP_SPD_DN", "MISSN_DRP_SPD_UP", "MISSN_DRP_SRV_N", "MISSN_DRP_SRV_PW"},
+                _vehicle, this));
             break;
         case Photolit:
             _missions.append(new CopterMission(CopterMission::Disable, {}, _vehicle, this));

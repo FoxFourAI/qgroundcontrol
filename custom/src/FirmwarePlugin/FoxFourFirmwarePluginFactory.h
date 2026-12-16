@@ -24,7 +24,6 @@ public:
     FoxFourFirmwarePluginFactory();
     QList<QGCMAVLinkTypes::FirmwareClass_t> supportedFirmwareClasses() const;
     FirmwarePlugin* firmwarePluginForAutopilot(MAV_AUTOPILOT autopilotType, MAV_TYPE vehicleType) final;
-
 };
 
 extern FoxFourFirmwarePluginFactory CustomFirmwarePluginFactoryImp;

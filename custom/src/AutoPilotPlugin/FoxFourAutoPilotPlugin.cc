@@ -9,30 +9,30 @@
 
 #include "FoxFourAutoPilotPlugin.h"
 
+#include "AppMessages.h"
 #include "Camera/FoxFourCameraControl.h"
+#include "FoxFourSettings.h"
 #include "ParameterManager.h"
 #include "QGCApplication.h"
-#include "AppMessages.h"
 #include "QGCCameraManager.h"
 #include "QGCCorePlugin.h"
-#include "SettingsManager.h"
-#include "FoxFourSettings.h"
-#include "Vehicle.h"
 #include "QGCFormat.h"
-#include "f4_autonomy/f4_autonomy.h"
+#include "SettingsManager.h"
+#include "Vehicle.h"
 #include "VehicleComponent.h"
+#include "f4_autonomy/f4_autonomy.h"
 
-QGC_LOGGING_CATEGORY(FoxFourArduPilotLog,"FoxFour.Ardupilot")
+QGC_LOGGING_CATEGORY(FoxFourArduPilotLog, "FoxFour.Ardupilot")
 
-FoxFourAutoPilotPlugin::FoxFourAutoPilotPlugin(Vehicle* vehicle, QObject* parent)
-    : APMAutoPilotPlugin(vehicle, parent) {
+FoxFourAutoPilotPlugin::FoxFourAutoPilotPlugin(Vehicle* vehicle, QObject* parent) : APMAutoPilotPlugin(vehicle, parent)
+{
     _onboardComputersMngr = new OnboardComputersManager(vehicle, this);
-    _buttonList = new ButtonList(vehicle,this);
+    _buttonList = new ButtonList(vehicle, this);
     _ekSources = new EKSources(vehicle, this);
     _vioGpsComparer = new VioGpsComparer(vehicle, this);
-    _mapMatching = new MapMatching(vehicle,this);
-    _vioTrajectory = new VioTrajectoryPoints(vehicle,this);
-    _configurator = new CopterConfigurator(vehicle,this);
+    _mapMatching = new MapMatching(vehicle, this);
+    _vioTrajectory = new VioTrajectoryPoints(vehicle, this);
+    _configurator = new CopterConfigurator(vehicle, this);
     _computerStatus = new StatusHandler(vehicle, this);
     _ftpCompMgr = new FtpComponentManager(vehicle, this);
     _dialectHandler = new VGMDialect(vehicle, this, this);
@@ -40,7 +40,8 @@ FoxFourAutoPilotPlugin::FoxFourAutoPilotPlugin(Vehicle* vehicle, QObject* parent
     _dialectHandler->setupTriggerSignals();
     emit childsCreated();
     auto cameraMgr = vehicle->cameraManager();
-    connect(_onboardComputersMngr, &OnboardComputersManager::currentComputerComponentChanged, _ftpCompMgr, &FtpComponentManager::setTargetComponent);
+    connect(_onboardComputersMngr, &OnboardComputersManager::currentComputerComponentChanged, _ftpCompMgr,
+            &FtpComponentManager::setTargetComponent);
     connect(_vehicle->parameterManager(), &ParameterManager::factAdded, this, &FoxFourAutoPilotPlugin::handleFactAdded);
     connect(cameraMgr, &QGCCameraManager::currentCameraChanged, this, [this, cameraMgr]() {
         if (_cameraConnection) {
@@ -52,17 +53,21 @@ FoxFourAutoPilotPlugin::FoxFourAutoPilotPlugin(Vehicle* vehicle, QObject* parent
     });
 }
 
-FoxFourAutoPilotPlugin::~FoxFourAutoPilotPlugin() { delete _onboardComputersMngr; }
+FoxFourAutoPilotPlugin::~FoxFourAutoPilotPlugin()
+{
+    delete _onboardComputersMngr;
+}
 
-const QVariantList& FoxFourAutoPilotPlugin::vehicleComponents() {
+const QVariantList& FoxFourAutoPilotPlugin::vehicleComponents()
+{
     if (_components.isEmpty()) {
         _components = APMAutoPilotPlugin::vehicleComponents();
-
     }
     return _components;
 }
 
-void FoxFourAutoPilotPlugin::rebootOnboardComputers() {
+void FoxFourAutoPilotPlugin::rebootOnboardComputers()
+{
     if (!_onboardComputersMngr) {
         qCWarning(FoxFourArduPilotLog) << "Cannot reboot onboard computers: no manager is present";
         return;
@@ -72,31 +77,35 @@ void FoxFourAutoPilotPlugin::rebootOnboardComputers() {
     _onboardComputersMngr->rebootAllOnboardComputers();
 }
 
-void FoxFourAutoPilotPlugin::setEK3Source(int index) {
+void FoxFourAutoPilotPlugin::setEK3Source(int index)
+{
     // sending command to set new index for ekf source
     _vehicle->sendCommand(_vehicle->defaultComponentId(), MAV_CMD_SET_EKF_SOURCE_SET, false, index);
 }
 
-void FoxFourAutoPilotPlugin::setServo(int servo, int value) {
-    _vehicle->sendMavCommand(_vehicle->defaultComponentId(), MAV_CMD_DO_SET_SERVO, false, servo,
-                             value);
+void FoxFourAutoPilotPlugin::setServo(int servo, int value)
+{
+    _vehicle->sendMavCommand(_vehicle->defaultComponentId(), MAV_CMD_DO_SET_SERVO, false, servo, value);
 }
 
-void FoxFourAutoPilotPlugin::sendExternalPositionEstimate(const QGeoCoordinate& coords) {
-    _vehicle->sendMavCommandInt(_vehicle->defaultComponentId(), MAV_CMD_EXTERNAL_POSITION_ESTIMATE,MAV_FRAME_GLOBAL, false,
-                                0, 0, std::nan(""), 0,
-                                coords.latitude(), coords.longitude(), std::nan(""));
+void FoxFourAutoPilotPlugin::sendExternalPositionEstimate(const QGeoCoordinate& coords)
+{
+    _vehicle->sendMavCommandInt(_vehicle->defaultComponentId(), MAV_CMD_EXTERNAL_POSITION_ESTIMATE, MAV_FRAME_GLOBAL,
+                                false, 0, 0, std::nan(""), 0, coords.latitude(), coords.longitude(), std::nan(""));
 }
 
-OnboardComputersManager* FoxFourAutoPilotPlugin::onboardComputersManager() { return _onboardComputersMngr; }
-
+OnboardComputersManager* FoxFourAutoPilotPlugin::onboardComputersManager()
+{
+    return _onboardComputersMngr;
+}
 
 void FoxFourAutoPilotPlugin::_recalcSetupComplete()
 {
     bool newSetupComplete = true;
 
-    for (const QVariant &componentVariant : vehicleComponents()) {
-        const VehicleComponent *const component = qobject_cast<const VehicleComponent*>(qvariant_cast<const QObject*>(componentVariant));
+    for (const QVariant& componentVariant : vehicleComponents()) {
+        const VehicleComponent* const component =
+            qobject_cast<const VehicleComponent*>(qvariant_cast<const QObject*>(componentVariant));
         if (component) {
             if (!component->setupComplete()) {
                 newSetupComplete = false;
@@ -113,7 +122,8 @@ void FoxFourAutoPilotPlugin::_recalcSetupComplete()
     }
 }
 
-void FoxFourAutoPilotPlugin::setIsDropper(int type) {
+void FoxFourAutoPilotPlugin::setIsDropper(int type)
+{
     bool dropperFlag = type == 2;
     if (dropperFlag != _isDropper) {
         _isDropper = dropperFlag;
@@ -121,16 +131,20 @@ void FoxFourAutoPilotPlugin::setIsDropper(int type) {
     }
 }
 
-QString FoxFourAutoPilotPlugin::storageCapacity() { return _storageCapacityStr; }
+QString FoxFourAutoPilotPlugin::storageCapacity()
+{
+    return _storageCapacityStr;
+}
 
-void FoxFourAutoPilotPlugin::handleStorageCapacityChanged(uint32_t total, uint32_t free) {
-    qDebug() << "storage capacity changed to : "<< free;
-    _storageCapacityStr =
-            QGC::bigSizeMBToString(free).split(' ').first() + " / " + QGC::bigSizeMBToString(total);
+void FoxFourAutoPilotPlugin::handleStorageCapacityChanged(uint32_t total, uint32_t free)
+{
+    qDebug() << "storage capacity changed to : " << free;
+    _storageCapacityStr = QGC::bigSizeMBToString(free).split(' ').first() + " / " + QGC::bigSizeMBToString(total);
     emit storageCapacityChanged();
 }
 
-void FoxFourAutoPilotPlugin::handleFactAdded(int compinentId, Fact* fact) {
+void FoxFourAutoPilotPlugin::handleFactAdded(int compinentId, Fact* fact)
+{
     if (compinentId == _vehicle->defaultComponentId()) {
         return;
     }

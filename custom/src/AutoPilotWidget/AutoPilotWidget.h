@@ -24,7 +24,7 @@ public:
         ParameterInfo(const QString& _name, Fact*& _fact, bool _fromVGM = false)
             : name(_name), fromVGM(_fromVGM), fact(_fact)
         {
-            //by default all facts should be nullptr so we handle them correctly.
+            // by default all facts should be nullptr so we handle them correctly.
             fact = nullptr;
         }
     };

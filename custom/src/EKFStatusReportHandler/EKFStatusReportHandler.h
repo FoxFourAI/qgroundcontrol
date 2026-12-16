@@ -2,7 +2,8 @@
 #include <QObject>
 class Vehicle;
 
-class EKFStatusReportHandler: public QObject {
+class EKFStatusReportHandler : public QObject
+{
     Q_OBJECT
     Q_PROPERTY(uint16_t flags READ flags NOTIFY statusReceived)
     Q_PROPERTY(float velocity READ velocity NOTIFY statusReceived)
@@ -12,7 +13,7 @@ class EKFStatusReportHandler: public QObject {
     Q_PROPERTY(float terrainAlt READ terrainAlt NOTIFY statusReceived)
     Q_PROPERTY(float airspeed READ airspeed NOTIFY statusReceived)
 public:
-    EKFStatusReportHandler(Vehicle *vehicle, QObject *parent=nullptr);
+    EKFStatusReportHandler(Vehicle* vehicle, QObject* parent = nullptr);
     [[nodiscard]] uint16_t flags() const;
     [[nodiscard]] float velocity() const;
     [[nodiscard]] float posHor() const;

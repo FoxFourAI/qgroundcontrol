@@ -3,7 +3,6 @@
 #include <QtCore/QByteArray>
 #include <QtCore/QStringList>
 #include <QtCore/QtEndian>
-
 #include <algorithm>
 #include <iterator>
 
@@ -28,7 +27,7 @@ inline quint8 byteAt(QByteArrayView data, qsizetype i)
 }
 
 // _decode_sei_size()
-qsizetype decodeSeiSize(QByteArrayView rbsp, qsizetype &k)
+qsizetype decodeSeiSize(QByteArrayView rbsp, qsizetype& k)
 {
     qsizetype size = 0;
     while (k < rbsp.size() && byteAt(rbsp, k) == 0xFF) {
@@ -81,11 +80,11 @@ std::optional<QString> parseAnnexB(QByteArrayView data)
 
         const qsizetype j = findNalEnd(data, i);
         QByteArray rbsp = data.sliced(i, j - i).toByteArray();
-        rbsp.replace(kEmulation, kTwoZeros);   // _dep3()
+        rbsp.replace(kEmulation, kTwoZeros);  // _dep3()
 
         qsizetype k = 0;
         while (k < rbsp.size()) {
-            if (byteAt(rbsp, k) == 0x80) {   // RBSP trailing bits
+            if (byteAt(rbsp, k) == 0x80) {  // RBSP trailing bits
                 break;
             }
             const quint8 seiType = byteAt(rbsp, k);
@@ -98,7 +97,7 @@ std::optional<QString> parseAnnexB(QByteArrayView data)
                 break;
             }
             if (seiType == 5 && seiSize > 16 && QByteArrayView(rbsp).sliced(k, 16) == kUuid) {
-                return QString::fromUtf8(rbsp.sliced(k + 16, seiSize - 16));   // decode(errors='replace')
+                return QString::fromUtf8(rbsp.sliced(k + 16, seiSize - 16));  // decode(errors='replace')
             }
             k += seiSize;
         }
@@ -129,7 +128,7 @@ std::optional<QByteArray> lengthPrefixedToAnnexB(QByteArrayView data)
     return out;
 }
 
-} // namespace
+}  // namespace
 
 std::optional<QString> parseFrame(QByteArrayView data)
 {
@@ -152,7 +151,7 @@ std::optional<Telemetry> parseTelemetry(QByteArrayView data)
         return std::nullopt;
     }
 
-            // fields = text.rstrip(",").split(",")
+    // fields = text.rstrip(",").split(",")
     QString csv = *text;
     while (csv.endsWith(u',')) {
         csv.chop(1);
@@ -162,7 +161,7 @@ std::optional<Telemetry> parseTelemetry(QByteArrayView data)
         return std::nullopt;
     }
 
-            // int() / float(): C locale, surrounding whitespace allowed
+    // int() / float(): C locale, surrounding whitespace allowed
     bool ok = false;
     Telemetry r;
     r.encoderPts = fields[0].trimmed().toULongLong(&ok);
@@ -177,12 +176,17 @@ std::optional<Telemetry> parseTelemetry(QByteArrayView data)
             return std::nullopt;
         }
     }
-    r.posX = v[0]; r.posY = v[1]; r.posZ = v[2];
-    r.qw = v[3];   r.qx = v[4];   r.qy = v[5]; r.qz = v[6];
+    r.posX = v[0];
+    r.posY = v[1];
+    r.posZ = v[2];
+    r.qw = v[3];
+    r.qx = v[4];
+    r.qy = v[5];
+    r.qz = v[6];
     r.nedZ = v[7];
 
     r.valid = !std::all_of(std::begin(v), std::end(v), [](double d) { return d == -1.0; });
     return r;
 }
 
-} // namespace F4Sei
+}  // namespace F4Sei
