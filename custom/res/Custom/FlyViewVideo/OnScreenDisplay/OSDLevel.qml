@@ -27,11 +27,6 @@ OSDCanvas {
         ctx.setLineDash([4, 4])
         ctx.translate(width / 2, height / 2)
 
-        // Fixed centre mark
-        // ctx.beginPath()
-        // ctx.arc(0, 0, style.majorLineWidth * 1.5, 0, 2 * Math.PI)
-        // ctx.fill()
-
         // Roll/pitch line: rotate first, so pitch moves along the tilted axis
         ctx.rotate(-roll * Math.PI / 180)
         ctx.translate(0, offset)
