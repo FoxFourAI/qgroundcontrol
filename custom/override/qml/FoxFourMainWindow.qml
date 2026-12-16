@@ -199,7 +199,7 @@ ApplicationWindow {
                     return
                 }
                 let zoom = globalShortcuts.activeCamera.zoomLevel
-                globalShortcuts.activeCamera.zoomLevel = globalShortcuts.activeCamera.minZoomLevel
+                globalShortcuts.activeCamera.zoomLevel = 1
                 return (zoom + "-> " + globalShortcuts.activeCamera.zoomLevel)
             }
         }

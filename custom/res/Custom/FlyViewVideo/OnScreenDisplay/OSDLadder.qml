@@ -320,6 +320,63 @@ OSDCanvas {
 
     }
 
+    //static ticks drawar draw whole diapasoe in the available size
+    function staticTickDrawer(ctx, start, end) {
+        if (tickStep <=0 || value === undefined)
+            return
+
+        // translate noramal coords to pixels
+        const startPx = _normToCoord(start)
+        const endPx = _normToCoord(end)
+
+        const direction = endPx.minus(startPx)
+        const ladderLengthPx = direction.length()
+        const normalizedDir = direction.normalized()
+        const spacing = ladderLengthPx / ((to - from) / tickStep)
+        //noraml vector to draw ticks
+        let normal = Qt.vector2d(-normalizedDir.y, normalizedDir.x)
+
+        if (mirrored) {
+            normal = normal.times(-1)
+        }
+
+        if (orientation == Qt.Horizontal) {
+            normal = normal.times(-1)
+        }
+
+        _setFontSize(ctx,style.defaultFontSize)
+        ctx.textAlign = (orientation === Qt.Horizontal) ? "center" : (mirrored ? "left" : "right")
+        ctx.textBaseline = (orientation === Qt.Vertical) ? "middle" : (!mirrored ? "bottom" : "top")
+
+
+        for (let i = 0 ; i <= (to - from) / tickStep; i += 1)
+        {
+            let tickBaseX = startPx.x + normalizedDir.x * (i * spacing)
+            let tickBaseY = startPx.y + normalizedDir.y * (i * spacing)
+
+            const val = from + i * tickStep
+            let isMajor = (val % majorEvery === 0)
+            let currentTickLength = isMajor ? style.majorTickLength : style.minorTickLength
+            let tickEndX = tickBaseX + normal.x * currentTickLength
+            let tickEndY = tickBaseY + normal.y * currentTickLength
+
+            ctx.beginPath()
+            ctx.moveTo(tickBaseX, tickBaseY)
+            ctx.lineTo(tickEndX, tickEndY)
+            ctx.lineWidth = isMajor ? (style.majorLineWidth) : (style.minorLineWidth)
+            ctx.stroke()
+
+            if (isMajor) {
+                let displayValue = _wrapValue(val).toFixed(valueDecimals)
+
+                if (orientation === Qt.Vertical) {
+                    tickEndX += style.fontPadding * (mirrored ? 0.5 : -0.5)
+                }
+
+                ctx.fillText(displayValue, tickEndX, tickEndY)
+            }
+        }
+    }
 
     function standardDrawer(ctx) {
         if (isNaN(value)) {
