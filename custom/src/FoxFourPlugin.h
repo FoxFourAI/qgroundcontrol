@@ -22,6 +22,7 @@
 #include "MandatoryParameters/MandatoryParameters.h"
 #include "MissionTileCollector/MissionTileController.h"
 #include "ParameterSetter/ParameterSetter.h"
+#include "VideoSourceManager/VideoSourceManager.h"
 class Plugin;
 class QQmlApplicationEngine;
 Q_DECLARE_LOGGING_CATEGORY(FoxFourLog)
@@ -33,6 +34,7 @@ class FoxFourPlugin : public QGCCorePlugin
     Q_PROPERTY(ParameterSetter* parameterSetter READ parameterSetter MEMBER _parameterSetter)
     Q_PROPERTY(MandatoryParameters* mandatoryParameters READ mandatoryParameters MEMBER _mandatoryParameters)
     Q_PROPERTY(MissionTileController* missionTileController READ missionTileController CONSTANT)
+    Q_PROPERTY(VideoSourceManager* videoSourceManager READ videoSourceManager CONSTANT)
 public:
     explicit FoxFourPlugin(QObject* parent = nullptr);
     ~FoxFourPlugin();
@@ -49,6 +51,8 @@ public:
     ParameterSetter* parameterSetter();
 
     MissionTileController* missionTileController() { return _missionTileController; }
+
+    VideoSourceManager* videoSourceManager() { return _videoSourceManager; }
 
     QQmlApplicationEngine* createQmlApplicationEngine(QObject* parent) final;
     void paletteOverride(const QString& colorName, QGCPalette::PaletteColorInfo_t& colorInfo) override;
@@ -71,6 +75,7 @@ private:
     QVariantList _customSettingsList;  // Not to be mixed up with QGCCorePlugin implementation
     MandatoryParameters* _mandatoryParameters = nullptr;
     MissionTileController* _missionTileController = nullptr;
+    VideoSourceManager* _videoSourceManager = nullptr;
     QList<Plugin*> _plugins;
     quint64 _latestKlvTimestamp = 0;
     quint64 _latestSeiTimestamp = 0;

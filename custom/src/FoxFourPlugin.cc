@@ -28,6 +28,7 @@ FoxFourPlugin::FoxFourPlugin(QObject* parent) : QGCCorePlugin(parent)
     _parameterSetter = new ParameterSetter(this);
     _mandatoryParameters = new MandatoryParameters(this);
     _missionTileController = new MissionTileController(this);
+    _videoSourceManager = new VideoSourceManager(this);
     _version = QString(QGC_CUSTOM_VERSION);
     _showAdvancedUI = true;
     (void) connect(this, &FoxFourPlugin::showAdvancedUIChanged, this, &FoxFourPlugin::_advancedChanged);

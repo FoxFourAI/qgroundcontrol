@@ -184,6 +184,8 @@ set(CUSTOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MissionTileCollector/MissionTileController.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/EKFStatusReportHandler/EKFStatusReportHandler.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/EKFStatusReportHandler/EKFStatusReportHandler.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/VideoSourceManager/VideoSourceManager.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/VideoSourceManager/VideoSourceManager.cpp
     CACHE INTERNAL "adding custom sources" FORCE
 )
 

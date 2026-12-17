@@ -246,6 +246,32 @@ RowLayout {
                 }
             }
 
+            LabelledComboBox {
+                Layout.fillWidth:   true
+                label:              qsTr("Video Source")
+                model:              _sources.map(source => source.name)
+                currentIndex:       _sources.findIndex(source => source.type === _currentType && source.url === _currentUrl)
+                alternateText:      currentIndex === -1 ? qsTr("Select") : ""
+                visible:            _sources.length > 0
+                enabled:            !QGroundControl.settingsManager.foxFourSettings.autoConfigureStream.rawValue
+
+                property var    _sourceManager: QGroundControl.corePlugin.videoSourceManager
+                property var    _sources:       _sourceManager.videoSources
+                property var    _videoSettings: QGroundControl.settingsManager.videoSettings
+                property string _currentType:   _videoSettings.videoSource.rawValue
+                property string _currentUrl: {
+                    switch (_currentType) {
+                    case _videoSettings.rtspVideoSource: return _videoSettings.rtspUrl.rawValue
+                    case _videoSettings.tcpVideoSource:  return _videoSettings.tcpUrl.rawValue
+                    default:                             return _videoSettings.udpUrl.rawValue
+                    }
+                }
+
+                onActivated: (index) => {
+                    _sourceManager.setSource(index)
+                }
+            }
+
             SettingsGroupLayout {
                 id:                             f4CompStatusGroup
                 heading: qsTr("F4 Computer status")

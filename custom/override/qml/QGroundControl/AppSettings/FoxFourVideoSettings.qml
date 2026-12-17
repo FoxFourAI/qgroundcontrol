@@ -16,6 +16,19 @@ SettingsPage {
     property var isStreamSource: QGroundControl.videoManager.isStreamSource
     property var rtpLatencyVisible: !QGroundControl.settingsManager.videoSettings.lowLatencyMode.rawValue
 
+    property var _videoSettings: QGroundControl.settingsManager.videoSettings
+    property var _sourceManager: QGroundControl.corePlugin.videoSourceManager
+    property var _sourceTypes: [_videoSettings.rtspVideoSource, _videoSettings.udp264VideoSource, _videoSettings.udp265VideoSource, _videoSettings.tcpVideoSource, _videoSettings.mpegtsVideoSource]
+    property var _sourceTypeNames: ["RTSP", "UDP H.264", "UDP H.265", "TCP", "MPEG-TS"]
+
+    function _currentUrl() {
+        switch (videoSource) {
+        case _videoSettings.rtspVideoSource: return _videoSettings.rtspUrl.rawValue
+        case _videoSettings.tcpVideoSource: return _videoSettings.tcpUrl.rawValue
+        default: return _videoSettings.udpUrl.rawValue
+        }
+    }
+
     function sectionVisible(index) {
         switch (index) {
         case 0: return (QGroundControl.settingsManager.videoSettings.videoSource.userVisible)
@@ -51,6 +64,91 @@ SettingsPage {
                 visible: text !== ""
                 font.pointSize: ScreenTools.smallFontPointSize
                 wrapMode: Text.WordWrap
+            }
+        }
+    }
+
+    SettingsGroupLayout {
+        Layout.fillWidth: true
+        heading: qsTr("Saved Sources")
+        visible: (sectionFilter === -1 || sectionFilter === 0) && _videoSettings.videoSource.userVisible
+        enabled: !autoStreamConfig
+
+        Repeater {
+            model: _sourceManager.videoSources
+
+            RowLayout {
+                required property int index
+                required property var modelData
+                property bool isCurrent: modelData.type === videoSource && modelData.url === _currentUrl()
+
+                Layout.fillWidth: true
+                spacing: ScreenTools.defaultFontPixelWidth
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    QGCLabel {
+                        Layout.fillWidth: true
+                        text: modelData.name
+                        font.bold: isCurrent
+                        elide: Text.ElideRight
+                    }
+
+                    QGCLabel {
+                        Layout.fillWidth: true
+                        text: _sourceTypeNames[_sourceTypes.indexOf(modelData.type)] + "  " + modelData.url
+                        font.pointSize: ScreenTools.smallFontPointSize
+                        elide: Text.ElideMiddle
+                    }
+                }
+
+                QGCButton {
+                    text: isCurrent ? qsTr("In use") : qsTr("Use")
+                    enabled: !isCurrent
+                    onClicked: _sourceManager.setSource(index)
+                }
+
+                QGCButton {
+                    text: qsTr("Delete")
+                    onClicked: _sourceManager.removeSource(index)
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: ScreenTools.defaultFontPixelWidth
+
+            QGCTextField {
+                id: newSourceName
+                Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 15
+                placeholderText: qsTr("Name")
+            }
+
+            QGCComboBox {
+                id: newSourceType
+                model: _sourceTypeNames
+                sizeToContents: true
+            }
+
+            QGCTextField {
+                id: newSourceUrl
+                Layout.fillWidth: true
+                Layout.preferredWidth: _stringFieldWidth
+                placeholderText: newSourceType.currentIndex === 0 ? "rtsp://192.168.42.1:554/live" : "0.0.0.0:5600"
+            }
+
+            QGCButton {
+                text: qsTr("Add")
+                enabled: newSourceUrl.text.trim() !== ""
+                onClicked: {
+                    if (_sourceManager.addSource(newSourceName.text, _sourceTypes[newSourceType.currentIndex], newSourceUrl.text)) {
+                        newSourceName.text = ""
+                        newSourceUrl.text = ""
+                    }
+                }
             }
         }
     }
