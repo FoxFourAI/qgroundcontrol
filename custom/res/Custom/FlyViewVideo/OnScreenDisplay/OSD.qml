@@ -201,6 +201,7 @@ Item {
         anchors.fill: parent
 
         OSDLevel {
+            visible: _settings.hudLevel.value
             anchors.fill: parent
             roll: _root.roll
             pitch: _root.pitch

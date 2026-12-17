@@ -447,6 +447,13 @@ Item {
                         fact: control._settings.fpiColor
                     }
 
+                    FactCheckBoxSlider {
+                        visible: hudGroup.showFull
+                        Layout.fillWidth: true
+                        text: fact.label
+                        fact: control._settings.hudLevel
+                    }
+
                     component LabelledFactValueSlider: RowLayout {
                         Layout.fillWidth: true
                         required property var fact
