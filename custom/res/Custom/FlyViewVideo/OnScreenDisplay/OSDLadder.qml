@@ -320,7 +320,7 @@ OSDCanvas {
 
     }
 
-    //static ticks drawar draw whole diapasoe in the available size
+    //static ticks drawer that draws whole range in the available size
     function staticTickDrawer(ctx, start, end) {
         if (tickStep <=0 || value === undefined)
             return
