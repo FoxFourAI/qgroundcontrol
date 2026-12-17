@@ -291,6 +291,14 @@
             "keywords":"HUD FPI"
         },
         {
+            "name": "hudLevel",
+            "shortDesc": "Show bottom level",
+            "type": "bool",
+            "default": true,
+            "label": "Show bottom level",
+            "keywords":"HUD Level"
+        },
+        {
             "name": "fpiColor",
             "shortDesc": "FPV color",
             "type": "string",
