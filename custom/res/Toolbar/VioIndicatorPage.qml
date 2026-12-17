@@ -10,19 +10,30 @@ ToolIndicatorPage {
     id: root
     showExpand: false
     property var activeVehicle: globals.activeVehicle
+    property int compId: activeVehicle.autopilotPlugin.onboardComputersManager.currentComputerComponent
     property var comparer: activeVehicle.autopilotPlugin.vioGpsComparer
-    property var parameterSetter: QGroundControl.corePlugin.parameterSetter
     contentComponent: Component {
         ColumnLayout {
             spacing: ScreenTools.defaultFontPixelHeight / 2
 
+            FactPanelController {
+                id: controller
+            }
+
             SettingsGroupLayout {
-                heading: qsTr("VIO helper")
+                heading: qsTr("Visual navigation")
 
                 FactCheckBoxSlider {
                     Layout.fillWidth: true
-                    text: qsTr("Enable")
+                    text: qsTr("Enable VIO")
                     fact: comparer.user2Fact
+                }
+
+                FactCheckBoxSlider {
+                    visible: controller.parameterExists(compId, "VPS_SWITCH")
+                    Layout.fillWidth: true
+                    text: qsTr("Enable VPS")
+                    fact: controller.getParameterFact(compId, "VPS_SWITCH", false)
                 }
 
                 LabelledLabel {
