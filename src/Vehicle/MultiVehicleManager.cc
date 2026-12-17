@@ -104,7 +104,7 @@ void MultiVehicleManager::_vehicleHeartbeatInfo(LinkInterface* link, int vehicle
         return;
     //FoxFour part
     case MAV_TYPE_ONBOARD_CONTROLLER:
-        if (!directVGMEnable) {
+        if (!directVGMEnable && ++_foreignHeartBeatsCount < _heartbeatsCountForVGMDirect) {
             return;
         }
         break;
@@ -112,7 +112,8 @@ void MultiVehicleManager::_vehicleHeartbeatInfo(LinkInterface* link, int vehicle
         break;
     }
 
-    if ((_vehicles->count() > 0) && !QGCCorePlugin::instance()->options()->multiVehicleEnabled()) {
+    //FoxFour part
+    if ((_vehicles->count() > 0) && (!QGCCorePlugin::instance()->options()->multiVehicleEnabled() || directVGMEnable)) {
         return;
     }
 
