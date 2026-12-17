@@ -184,7 +184,7 @@ Rectangle {
                 color:              'transparent'
                 radius:             height * 0.2
                 visible:            _cameraInVideoMode
-                state: _camera.cameraIndex > 1 ? "Bottom" : "Front"
+                state: _camera.streamIndex > 1 ? "Bottom" : "Front"
 
                 states:[
                     State{
@@ -237,7 +237,7 @@ Rectangle {
                     id: cameraSwitchTrigger
                     anchors.fill:   parent
                     onClicked: {
-                        _camera.setCameraIndex(_camera.cameraIndex > 1 ? 1 : 2);
+                        _camera.setStreamIndex(_camera.streamIndex > 1 ? 1 : 2);
                         enabled = false
                         cameraSwitchTimeout.start()
                         timeoutLabelRect.visible = true

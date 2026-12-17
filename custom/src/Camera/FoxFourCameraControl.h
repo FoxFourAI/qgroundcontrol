@@ -13,6 +13,7 @@ class FoxFourCameraControl : public VehicleCameraControl
     Q_PROPERTY(Fact* maxZoomLevel READ maxZoomLevel NOTIFY maxZoomLevelChanged)
     Q_PROPERTY(Fact* bitrate READ bitrate NOTIFY bitrateChanged)
     Q_PROPERTY(int cameraIndex READ cameraIndex NOTIFY cameraSwitched)
+    Q_PROPERTY(int streamIndex READ streamIndex NOTIFY streamSwitched)
 public:
     FoxFourCameraControl(const mavlink_camera_information_t* info, Vehicle* vehicle, int compID,
                          QObject* parent = nullptr);
@@ -23,6 +24,7 @@ public:
     Q_INVOKABLE void startTracking(QRectF rec, bool zoom);
     Q_INVOKABLE void stopTracking() override;
     Q_INVOKABLE void setCameraIndex(int index);
+    Q_INVOKABLE void setStreamIndex(int index);
     // Q_INVOKABLE virtual void zoom                   (QRectF rec);
     Q_INVOKABLE void zoomToRegion(QRectF rec);
     void setZoomLevel(qreal level) override;
@@ -40,6 +42,8 @@ public:
     [[nodiscard]] int cameraIndex() const { return _cameraIndex; }
 
     bool toggleVideoRecording() override;
+    int streamIndex() const;
+
 signals:
     void zoomEnabledChanged();
     void minZoomLevelChanged();
@@ -47,6 +51,8 @@ signals:
     void bitrateChanged();
     void storageCapacityChanged(uint32_t total, uint32_t free);
     void cameraSwitched();
+    void streamSwitched();
+
 public slots:
 
     [[nodiscard]] bool zoomEnabled() const { return _zoomEnabled; }
@@ -64,16 +70,19 @@ protected:
     void _updateZoomEnable();
 
 protected:
-    friend void _cameraSwitchHandler(void* resultHandlerData, int compId, const mavlink_command_ack_t& ack,
-                                     Vehicle::MavCmdResultFailureCode_t failureCode);
-    int _cameraIndex = 1;
-    double _pendingZoom = -1;
+    friend void _streamSwitchHandler(void *resultHandlerData, int compId, const mavlink_command_ack_t &ack, Vehicle::MavCmdResultFailureCode_t failureCode);
+    int         _cameraIndex = 1;
+    int         _streamIndex = 1;
+    double    _pendingZoom = -1;
     const int _defaultMaxZoom = 16;
     const int _defaultMinZoom = 1;
-    Fact *_maxZoomFact = nullptr, *_minZoomFact = nullptr, *_bitrateFact = nullptr;
-    bool _commandSwitch = false;
-    QMetaObject::Connection _cameraSwitchConnection;
+    Fact    *_maxZoomFact = nullptr,
+            *_minZoomFact = nullptr,
+            *_bitrateFact = nullptr;
+    bool     _commandSwitch = false;
+    QMetaObject::Connection _streamSwitchConnection;
     QTimer _videoRecordTimeUpdateTimer;
     QElapsedTimer _videoRecordTimeElapsedTimer;
     bool _zoomEnabled = false;
+
 };

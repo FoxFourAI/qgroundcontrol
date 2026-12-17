@@ -36,6 +36,8 @@ class QGCCameraManager : public QObject
     Q_PROPERTY(MavlinkCameraControlInterface* currentCameraInstance READ currentCameraInstance NOTIFY currentCameraChanged)
     Q_PROPERTY(int currentCamera READ currentCamera WRITE setCurrentCamera NOTIFY currentCameraChanged)
     Q_PROPERTY(int currentZoomLevel READ currentZoomLevel NOTIFY currentZoomLevelChanged)
+    //FoxFour part
+    Q_PROPERTY(bool hasRealCameras READ hasRealCameras NOTIFY camerasChanged)
 
 #ifdef QGC_UNITTEST_BUILD
     friend class QGCCameraManagerTest;
@@ -77,6 +79,8 @@ public:
     const QmlObjectListModel* cameras() const { return &_cameras; }
     QStringList cameraLabels() const { return _cameraLabels; }
     int currentCamera() const { return _currentCameraIndex; }
+    //FoxFour part
+    bool hasRealCameras() const;
     MavlinkCameraControlInterface* currentCameraInstance();
     void setCurrentCamera(int sel);
     QGCVideoStreamInfo* currentStreamInstance();

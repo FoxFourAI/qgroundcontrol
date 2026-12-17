@@ -5,6 +5,7 @@ import QtQuick.Effects
 import QGroundControl
 import QGroundControl.Controls
 import QGroundControl.FactControls
+
 Item {
     id: _root
 
@@ -32,6 +33,8 @@ Item {
     property var _activeVehicle:    globals.activeVehicle
     property var _autopilot:        _activeVehicle.autopilotPlugin
     property var _videoManager:     QGroundControl.videoManager
+    property var _cameraManager:             _activeVehicle.cameraManager
+    property var _camera:                    _cameraManager.currentCameraInstance
     property var activeGroup:       _activeVehicle ? _activeVehicle.vehicle : null
     // status grid for telemetry
     property bool active: true
@@ -78,113 +81,130 @@ Item {
         heading: _root.heading
     }
 
-
-
-    OSDRoll{
-        id: roll
-        visible:_settings.hudRoll.value
-        anchors.top: parent.top
-        style: _style
-        anchors.topMargin: _style.fontPadding
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: parent.width / 3
-        height: width / 4
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
-        roll: _root.roll
-
-        Text {
-            anchors.centerIn: parent
-            font.pixelSize: parent.style.titleFontSize
-            color: parent.style.color
-            text: qsTr("H %1").arg(activeGroup.heading.value)
-        }
-    }
-
-    OSDLadder {
-        id: spdTape
-        visible:_settings.hudSpeed.value
-        style: _style
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.left: parent.left
-        anchors.leftMargin: parent.width / 10
-        value: activeGroup.airSpeed.value
-        height: parent.height * 0.66
-        from: 0
-
-        Connections{
-            target: activeGroup.airSpeedSetpoint
-            onValueChanged: {
-                spdTape.targetValue = activeGroup.airSpeed.value + (activeGroup.airSpeed.value - activeGroup.airSpeedSetpoint.value) / 100 //ardupilot joke. see https://github.com/ArduPilot/ardupilot/pull/7933
-            }
-        }
-
-        header: qsTr("AS")
-        footer: qsTr("GS %1").arg(activeGroup.groundSpeed.value.toFixed(0))
-    }
-
-    OSDLadder {
-        id: altTape
-        visible:_settings.hudAltitude.value
-        style: _style
-        mirrored: true
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.right: parent.right
-        anchors.rightMargin: parent.width / 10
-        tickStep: 10
-        majorEvery: 20
-        tickSpacing: height / 10
-        height: parent.height * 0.66
-        value: activeGroup.altitudeAMSL.value
-
-        Connections{
-            target: activeGroup.altitudeTuningSetpoint
-            onValueChanged: {
-                altTape.targetValue = activeGroup.altitudeAMSL.value + (activeGroup.altitudeAMSL.value - activeGroup.altitudeTuningSetpoint.value)
-            }
-        }
-
-        header: qsTr("ASL")
-        footer: qsTr("AGL %1").arg(activeGroup.altitudeRelative.value.toFixed(1))
-    }
-
-    OSDHorizon {
-        playerSize: Qt.size(_root.width,_root.height)
-        cam:cameraModel
-        id:horizon
-        visible:_settings.hudHorizon.value
-        style: _style
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.left: spdTape.visible ? spdTape.right : parent.left
-        anchors.right: altTape.visible ? altTape.left : parent.right
-        showPitch: _settings.hudHorizonShowPitch.value
-        showBird: _settings.hudHorizonShowBird.value
-        pitchGap: _settings.hudHorizonPitchGap.value
-        birdWidth: _settings.hudHorizonBirdWidth.value * 5
-        pitchLength: _settings.hudHorizonPitchLength.value
-
-        height: {
-            let hReduce = Math.max(compass.visible ? compass.height : 0,
-                                   roll.visible ? roll.height : 0) + _style.fontPadding * 2
-            return parent.height - hReduce
-        }
-        roll: _root.roll
-        pitch: _root.pitch
-        heading: _root.heading
-    }
-
-    OSDFPI {
-        visible: _settings.hudFpi.value
-        color: _settings.fpiColor.value
+    Item {
+        id:frontOSD
         anchors.fill: parent
-        cam: cameraModel
-        radius: ScreenTools.defaultFontPixelWidth * 2
-        roll:  _root.roll
-        pitch: _root.pitch
-        heading:   _root.heading
-        vn:    _activeVehicle ? _activeVehicle.localPosition.vx.rawValue : NaN
-        ve:    _activeVehicle ? _activeVehicle.localPosition.vy.rawValue : NaN
-        vd:    _activeVehicle ? _activeVehicle.localPosition.vz.rawValue : NaN
+        visible: (_camera.streamIndex  < 2) || !_cameraManager.hasRealCameras
 
+        OSDRoll{
+            id: roll
+            visible:_settings.hudRoll.value
+            anchors.top: parent.top
+            style: _style
+            anchors.topMargin: _style.fontPadding
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width / 3
+            height: width / 4
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            roll: _root.roll
+
+            Text {
+                anchors.centerIn: parent
+                font.pixelSize: parent.style.titleFontSize
+                color: parent.style.color
+                text: qsTr("H %1").arg(activeGroup.heading.value)
+            }
+        }
+
+        OSDLadder {
+            id: spdTape
+            visible:_settings.hudSpeed.value
+            style: _style
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.leftMargin: parent.width / 10
+            value: activeGroup.airSpeed.value
+            height: parent.height * 0.66
+            from: 0
+
+            Connections{
+                target: activeGroup.airSpeedSetpoint
+                onValueChanged: {
+                    spdTape.targetValue = activeGroup.airSpeed.value + (activeGroup.airSpeed.value - activeGroup.airSpeedSetpoint.value) / 100 //ardupilot joke. see https://github.com/ArduPilot/ardupilot/pull/7933
+                }
+            }
+
+            header: qsTr("AS")
+            footer: qsTr("GS %1").arg(activeGroup.groundSpeed.value.toFixed(0))
+        }
+
+        OSDLadder {
+            id: altTape
+            visible:_settings.hudAltitude.value
+            style: _style
+            mirrored: true
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.right: parent.right
+            anchors.rightMargin: parent.width / 10
+            tickStep: 10
+            majorEvery: 20
+            tickSpacing: height / 10
+            height: parent.height * 0.66
+            value: activeGroup.altitudeAMSL.value
+
+            Connections{
+                target: activeGroup.altitudeTuningSetpoint
+                onValueChanged: {
+                    altTape.targetValue = activeGroup.altitudeAMSL.value + (activeGroup.altitudeAMSL.value - activeGroup.altitudeTuningSetpoint.value)
+                }
+            }
+
+            header: qsTr("ASL")
+            footer: qsTr("AGL %1").arg(activeGroup.altitudeRelative.value.toFixed(1))
+        }
+
+        OSDHorizon {
+            playerSize: Qt.size(_root.width,_root.height)
+            cam:cameraModel
+            id:horizon
+            visible:_settings.hudHorizon.value
+            style: _style
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: spdTape.visible ? spdTape.right : parent.left
+            anchors.right: altTape.visible ? altTape.left : parent.right
+            showPitch: _settings.hudHorizonShowPitch.value
+            showBird: _settings.hudHorizonShowBird.value
+            pitchGap: _settings.hudHorizonPitchGap.value
+            birdWidth: _settings.hudHorizonBirdWidth.value * 5
+            pitchLength: _settings.hudHorizonPitchLength.value
+
+            height: {
+                let hReduce = Math.max(compass.visible ? compass.height : 0,
+                                       roll.visible ? roll.height : 0) + _style.fontPadding * 2
+                return parent.height - hReduce
+            }
+            roll: _root.roll
+            pitch: _root.pitch
+            heading: _root.heading
+        }
+
+        OSDFPI {
+            visible: _settings.hudFpi.value
+            color: _settings.fpiColor.value
+            anchors.fill: parent
+            cam: cameraModel
+            radius: ScreenTools.defaultFontPixelWidth * 2
+            roll:  _root.roll
+            pitch: _root.pitch
+            heading:   _root.heading
+            vn:    _activeVehicle ? _activeVehicle.localPosition.vx.rawValue : NaN
+            ve:    _activeVehicle ? _activeVehicle.localPosition.vy.rawValue : NaN
+            vd:    _activeVehicle ? _activeVehicle.localPosition.vz.rawValue : NaN
+
+        }
+    }
+
+    Item {
+        id:bottomOSD
+        visible: !frontOSD.visible
+        anchors.fill: parent
+
+        OSDLevel {
+            anchors.fill: parent
+            roll: _root.roll
+            pitch: _root.pitch
+            gap: Math.min(Math.max(1, _camera.zoomLevel) * height / 5, width / 1.3)
+        }
     }
 }

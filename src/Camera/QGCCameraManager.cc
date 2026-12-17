@@ -119,6 +119,11 @@ QGCCameraManager::~QGCCameraManager()
     qCDebug(CameraManagerLog) << this;
 }
 
+//FoxFour part
+bool QGCCameraManager::hasRealCameras() const {
+    return (_cameras.count() > 0) && (_cameras[0] != _simulatedCameraControl.data());
+}
+
 QGCCameraManager::CameraInfoRequestContext* QGCCameraManager::cameraInfoContext(uint8_t compId)
 {
     CameraInfoRequestContext*& context = _cameraInfoContexts[compId];
