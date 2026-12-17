@@ -1,18 +1,17 @@
 #include "FoxFourPlugin.h"
 
+#include <QmlObjectListModel.h>
 #include <QtCore/QApplicationStatic>
 #include <QtQml/QQmlApplicationEngine>
 #include <QtQml/QQmlFile>
 
+#include "FactValueGrid.h"
+#include "InstrumentValueData.h"
 #include "MandatoryParameters/MandatoryParameters.h"
 #include "QGCLoggingCategory.h"
 #include "QGCPalette.h"
 
-#include "InstrumentValueData.h"
-#include "FactValueGrid.h"
-#include <QmlObjectListModel.h>
-
-//Plugin system.
+// Plugin system.
 #include "custom/plugins/Plugin.h"
 #ifdef SNS_ENABLE
 #include "SinePlugin.h"
@@ -22,7 +21,8 @@ QGC_LOGGING_CATEGORY(FoxFourPluginLog, "FoxFour.Plugin")
 
 Q_APPLICATION_STATIC(FoxFourPlugin, _customPluginInstance);
 
-FoxFourPlugin::FoxFourPlugin(QObject* parent) : QGCCorePlugin(parent) {
+FoxFourPlugin::FoxFourPlugin(QObject* parent) : QGCCorePlugin(parent)
+{
     QCoreApplication::setApplicationName("FoxFour-QGroundControl");
     _options = new QGCOptions(this);
     _parameterSetter = new ParameterSetter(this);
@@ -30,31 +30,34 @@ FoxFourPlugin::FoxFourPlugin(QObject* parent) : QGCCorePlugin(parent) {
     _missionTileController = new MissionTileController(this);
     _version = QString(QGC_CUSTOM_VERSION);
     _showAdvancedUI = true;
-    (void)connect(this, &FoxFourPlugin::showAdvancedUIChanged, this, &FoxFourPlugin::_advancedChanged);
+    (void) connect(this, &FoxFourPlugin::showAdvancedUIChanged, this, &FoxFourPlugin::_advancedChanged);
 
 #ifdef SNS_ENABLE
     _plugins.append(new SinePlugin());
 #endif
-
 }
 
 FoxFourPlugin::~FoxFourPlugin()
 {
-    for(auto *plugin: _plugins){
+    for (auto* plugin : _plugins) {
         delete plugin;
     }
 }
 
-QGCCorePlugin* FoxFourPlugin::instance() { return _customPluginInstance(); }
+QGCCorePlugin* FoxFourPlugin::instance()
+{
+    return _customPluginInstance();
+}
 
 void FoxFourPlugin::init()
 {
-    for (auto *plugin: _plugins) {
+    for (auto* plugin : _plugins) {
         plugin->init();
     }
 }
 
-void FoxFourPlugin::factValueGridCreateDefaultSettings(FactValueGrid* factValueGrid) {
+void FoxFourPlugin::factValueGridCreateDefaultSettings(FactValueGrid* factValueGrid)
+{
     factValueGrid->setFontSize(FactValueGrid::LargeFontSize);
     (void) factValueGrid->appendColumn();
     (void) factValueGrid->appendColumn();
@@ -63,84 +66,83 @@ void FoxFourPlugin::factValueGridCreateDefaultSettings(FactValueGrid* factValueG
     (void) factValueGrid->appendColumn();
     (void) factValueGrid->appendRow();
 
-    int rowIndex =0;
-    //first column
-    QmlObjectListModel *column = factValueGrid->columns()->value<QmlObjectListModel*>(0);
+    int rowIndex = 0;
+    // first column
+    QmlObjectListModel* column = factValueGrid->columns()->value<QmlObjectListModel*>(0);
 
     InstrumentValueData* value = column->value<InstrumentValueData*>(rowIndex++);
-    value->setFact("Vehicle","GroundSpeed");
+    value->setFact("Vehicle", "GroundSpeed");
     value->setText("Ground Spd.");
     value->setShowUnits(true);
     value = column->value<InstrumentValueData*>(rowIndex++);
-    value->setFact("Vehicle","ThrottlePct");
+    value->setFact("Vehicle", "ThrottlePct");
     value->setText("Throttle");
     value->setShowUnits(true);
 
-    //second column
+    // second column
     rowIndex = 0;
     column = factValueGrid->columns()->value<QmlObjectListModel*>(1);
     value = column->value<InstrumentValueData*>(rowIndex++);
-    value->setFact("Vehicle","AltitudeRelative");
+    value->setFact("Vehicle", "AltitudeRelative");
     value->setText("Alt(Rel)");
     value->setShowUnits(true);
     value = column->value<InstrumentValueData*>(rowIndex++);
-    value->setFact("Vehicle","ClimbRate");
+    value->setFact("Vehicle", "ClimbRate");
     value->setText("Climb Rate");
     value->setShowUnits(true);
 
-    //third column
+    // third column
     rowIndex = 0;
     column = factValueGrid->columns()->value<QmlObjectListModel*>(2);
     value = column->value<InstrumentValueData*>(rowIndex++);
-    value->setFact("Vehicle","FlightTime");
+    value->setFact("Vehicle", "FlightTime");
     value->setText("Flight Time");
     value->setShowUnits(true);
     value = column->value<InstrumentValueData*>(rowIndex++);
-    value->setFact("Vehicle","RangeFinderDist");
+    value->setFact("Vehicle", "RangeFinderDist");
     value->setText("Range finder");
     value->setShowUnits(true);
 
-    //fourth column
+    // fourth column
     rowIndex = 0;
     column = factValueGrid->columns()->value<QmlObjectListModel*>(3);
     value = column->value<InstrumentValueData*>(rowIndex++);
-    value->setFact("Vehicle","Roll");
+    value->setFact("Vehicle", "Roll");
     value->setText("Roll");
     value->setShowUnits(true);
     value = column->value<InstrumentValueData*>(rowIndex++);
-    value->setFact("Vehicle","Pitch");
+    value->setFact("Vehicle", "Pitch");
     value->setText("Pitch");
     value->setShowUnits(true);
 
-    //fifth column
+    // fifth column
     rowIndex = 0;
     column = factValueGrid->columns()->value<QmlObjectListModel*>(3);
     value = column->value<InstrumentValueData*>(rowIndex++);
-    value->setFact("Battery0","Voltage");
+    value->setFact("Battery0", "Voltage");
     value->setText("Voltage");
     value->setShowUnits(true);
     value = column->value<InstrumentValueData*>(rowIndex++);
-    value->setFact("Battery0","Current");
+    value->setFact("Battery0", "Current");
     value->setText("Current");
     value->setShowUnits(true);
 
-    //sixth column
+    // sixth column
     rowIndex = 0;
     column = factValueGrid->columns()->value<QmlObjectListModel*>(4);
     value = column->value<InstrumentValueData*>(rowIndex++);
-    value->setFact("Clock","CurrentTime");
+    value->setFact("Clock", "CurrentTime");
     value->setText("Time");
     value->setShowUnits(true);
     value = column->value<InstrumentValueData*>(rowIndex++);
-    value->setFact("Clock","CurrentDate");
+    value->setFact("Clock", "CurrentDate");
     value->setText("Date");
     value->setShowUnits(true);
-
 }
 
-void FoxFourPlugin::cleanup() {
-
-    for (auto *plugin: _plugins) {
+void FoxFourPlugin::cleanup()
+{
+    for (auto* plugin : _plugins) {
         plugin->cleanup();
     }
 
@@ -152,23 +154,26 @@ void FoxFourPlugin::cleanup() {
     delete _selector;
 }
 
-MandatoryParameters* FoxFourPlugin::mandatoryParameters() { return _mandatoryParameters; }
+MandatoryParameters* FoxFourPlugin::mandatoryParameters()
+{
+    return _mandatoryParameters;
+}
 
-void FoxFourPlugin::_advancedChanged(bool changed) {
+void FoxFourPlugin::_advancedChanged(bool changed)
+{
     // Firmware Upgrade page is only show in Advanced mode
     emit _options->showFirmwareUpgradeChanged(changed);
 }
 
-VideoReceiver* FoxFourPlugin::createVideoReceiver(QObject* parent) {
+VideoReceiver* FoxFourPlugin::createVideoReceiver(QObject* parent)
+{
 #ifdef QGC_GST_STREAMING
     // return QGCCorePlugin::createVideoReceiver(parent);
-    FoxFourGstVideoReceiver *receiver = new FoxFourGstVideoReceiver(parent);
-    connect(receiver, &FoxFourGstVideoReceiver::timestampReceived,this,[this] (quint64 ts) {
-        _latestKlvTimestamp = ts;
-    });
-    connect(receiver, &FoxFourGstVideoReceiver::seiTelemetryReceived, this, [this] (const F4Sei::Telemetry &telemetry, quint64 /*ts*/) {
-        _latestSeiTimestamp = telemetry.encoderPts;
-    });
+    FoxFourGstVideoReceiver* receiver = new FoxFourGstVideoReceiver(parent);
+    connect(receiver, &FoxFourGstVideoReceiver::timestampReceived, this,
+            [this](quint64 ts) { _latestKlvTimestamp = ts; });
+    connect(receiver, &FoxFourGstVideoReceiver::seiTelemetryReceived, this,
+            [this](const F4Sei::Telemetry& telemetry, quint64 /*ts*/) { _latestSeiTimestamp = telemetry.encoderPts; });
     return receiver;
 #elif defined(QGC_QT_STREAMING)
     return QtMultimediaReceiver::createVideoReceiver(parent);
@@ -177,23 +182,28 @@ VideoReceiver* FoxFourPlugin::createVideoReceiver(QObject* parent) {
 #endif
 }
 
-ParameterSetter* FoxFourPlugin::parameterSetter() { return _parameterSetter; }
+ParameterSetter* FoxFourPlugin::parameterSetter()
+{
+    return _parameterSetter;
+}
 
-
-QQmlApplicationEngine* FoxFourPlugin::createQmlApplicationEngine(QObject* parent) {
+QQmlApplicationEngine* FoxFourPlugin::createQmlApplicationEngine(QObject* parent)
+{
     _qmlEngine = QGCCorePlugin::createQmlApplicationEngine(parent);
     // TODO: Investigate _qmlEngine->setExtraSelectors({"custom"})
     _selector = new CustomOverrideInterceptor();
     _selector->setPlugins(_plugins);
     _qmlEngine->addUrlInterceptor(_selector);
 
-    for(auto *plugin: _plugins) {
+    for (auto* plugin : _plugins) {
         plugin->attachToQmlEngine(_qmlEngine);
     }
 
     return _qmlEngine;
 }
-void FoxFourPlugin::paletteOverride(const QString& colorName, QGCPalette::PaletteColorInfo_t& colorInfo) {
+
+void FoxFourPlugin::paletteOverride(const QString& colorName, QGCPalette::PaletteColorInfo_t& colorInfo)
+{
     if (colorName == QStringLiteral("window")) {
         colorInfo[QGCPalette::Light][QGCPalette::ColorGroupDisabled] = QColor("#FFFFFF");
         colorInfo[QGCPalette::Light][QGCPalette::ColorGroupEnabled] = QColor("#FFFFFF");
@@ -407,7 +417,8 @@ void FoxFourPlugin::paletteOverride(const QString& colorName, QGCPalette::Palett
     }
 }
 
-quint64 FoxFourPlugin::latestAvailableTimestamp() {
+quint64 FoxFourPlugin::latestAvailableTimestamp()
+{
     if (_latestKlvTimestamp || _latestSeiTimestamp) {
         return _latestKlvTimestamp > _latestSeiTimestamp ? _latestKlvTimestamp : _latestSeiTimestamp;
     }
@@ -418,32 +429,32 @@ quint64 FoxFourPlugin::latestAvailableTimestamp() {
 
 CustomOverrideInterceptor::CustomOverrideInterceptor() : QQmlAbstractUrlInterceptor() {}
 
-QUrl CustomOverrideInterceptor::intercept(const QUrl& url, QQmlAbstractUrlInterceptor::DataType type) {
-
-    for(auto *plugin : _plugins) {
-        QUrl newUrl = plugin->resourceIntercept(url,type);
-        if(newUrl != url) {
+QUrl CustomOverrideInterceptor::intercept(const QUrl& url, QQmlAbstractUrlInterceptor::DataType type)
+{
+    for (auto* plugin : _plugins) {
+        QUrl newUrl = plugin->resourceIntercept(url, type);
+        if (newUrl != url) {
             return newUrl;
         }
     }
 
     switch (type) {
-    case QQmlAbstractUrlInterceptor::QmlFile:
-    case QQmlAbstractUrlInterceptor::UrlString:
-        if (url.scheme() == QStringLiteral("qrc")) {
-            const QString origPath = url.path();
-            const QString overrideRes = QStringLiteral(":/Custom%1").arg(origPath);
-            if (QFile::exists(overrideRes)) {
-                const QString relPath = overrideRes.mid(2);
-                QUrl result;
-                result.setScheme(QStringLiteral("qrc"));
-                result.setPath('/' + relPath);
-                return result;
+        case QQmlAbstractUrlInterceptor::QmlFile:
+        case QQmlAbstractUrlInterceptor::UrlString:
+            if (url.scheme() == QStringLiteral("qrc")) {
+                const QString origPath = url.path();
+                const QString overrideRes = QStringLiteral(":/Custom%1").arg(origPath);
+                if (QFile::exists(overrideRes)) {
+                    const QString relPath = overrideRes.mid(2);
+                    QUrl result;
+                    result.setScheme(QStringLiteral("qrc"));
+                    result.setPath('/' + relPath);
+                    return result;
+                }
             }
-        }
-        break;
-    default:
-        break;
+            break;
+        default:
+            break;
     }
 
     return url;

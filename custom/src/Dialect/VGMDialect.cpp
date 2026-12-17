@@ -116,7 +116,7 @@ void VGMDialect::_handleF4Detector(const mavlink_f4_detector_t& msg)
     emit detectionsListChanged();
 }
 
-void VGMDialect::_handleCameraCalibr(const mavlink_f4_cam_calibr_t &msg)
+void VGMDialect::_handleCameraCalibr(const mavlink_f4_cam_calibr_t& msg)
 {
     QVariantMap c;
     c["valid"] = msg.width > 0 && msg.height > 0 && msg.K[0] > 0 && msg.K[2] > 0;
@@ -126,12 +126,12 @@ void VGMDialect::_handleCameraCalibr(const mavlink_f4_cam_calibr_t &msg)
     c["model"] = QString::fromLatin1(raw, qstrnlen(raw, sizeof(msg.distortion_model))).trimmed();
 
     QVariantList list;
-    for (double val: msg.K) {
+    for (double val : msg.K) {
         list.append(QVariant::fromValue(val));
     }
     c["intrinsics"] = list;
     list.clear();
-    for (double val: msg.D) {
+    for (double val : msg.D) {
         list.append(QVariant::fromValue(val));
     }
     c["distortion"] = list;

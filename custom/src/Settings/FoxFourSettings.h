@@ -14,19 +14,19 @@ public:
 
     DEFINE_SETTING_NAME_GROUP()
 
-    //minimal mode part
+    // minimal mode part
     DEFINE_SETTINGFACT(minimalMode)
 
-    //connection settings
+    // connection settings
     DEFINE_SETTINGFACT(useFTP)
     DEFINE_SETTINGFACT(directVGM)
     DEFINE_SETTINGFACT(enableVGMDialect)
     DEFINE_SETTINGFACT(trackingRate)
 
-    //deprecated
+    // deprecated
     DEFINE_SETTINGFACT(cacheVehicleParameters)
 
-    //video settings
+    // video settings
     DEFINE_SETTINGFACT(autoConfigureStream)
     DEFINE_SETTINGFACT(videoBGImage)
     DEFINE_SETTINGFACT(videoBGColor)
@@ -35,17 +35,16 @@ public:
     DEFINE_SETTINGFACT(bitrateMin)
     DEFINE_SETTINGFACT(bitrateMax)
 
-
-    //map settings
+    // map settings
     DEFINE_SETTINGFACT(showGPSTrajectory)
     DEFINE_SETTINGFACT(mapMatchingPointsCnt)
     DEFINE_SETTINGFACT(showDetections)
     DEFINE_SETTINGFACT(disableVehicleTracking)
 
-    //shortcut settings
+    // shortcut settings
     DEFINE_SETTINGFACT(exposureMultiplier)
 
-    //OSD settings
+    // OSD settings
     DEFINE_SETTINGFACT(hudVisible)
     DEFINE_SETTINGFACT(hudOpacity)
     DEFINE_SETTINGFACT(hudColor)
@@ -62,6 +61,4 @@ public:
     DEFINE_SETTINGFACT(hudHorizonShowBird)
     DEFINE_SETTINGFACT(hudHorizonShowPitch)
     DEFINE_SETTINGFACT(hudFpi)
-
 };
-

@@ -282,7 +282,8 @@ std::unique_ptr<OGRGeometry> MissionTileCollector::_coverage(const Options& opt,
     wgs84.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
 
     OGRGeometryCollection parts;
-    auto addPart = [&](std::unique_ptr<OGRGeometry> geom, double distanceM, const QGeoCoordinate& center = QGeoCoordinate()) {
+    auto addPart = [&](std::unique_ptr<OGRGeometry> geom, double distanceM,
+                       const QGeoCoordinate& center = QGeoCoordinate()) {
         if (auto buffered = bufferMeters(std::move(geom), wgs84, distanceM, target, maxSegmentLength, center)) {
             parts.addGeometryDirectly(buffered.release());
         } else {
@@ -419,7 +420,7 @@ QList<QGCTile> MissionTileCollector::tiles(const Options& opt) const
     // individually. Cost scales with the coverage outline, not with its bounding box.
     std::function<void(int, int, int, int)> visit = [&](int x0, int y0, int x1, int y1) {
         OGRPolygon block = makeRect(x0 * tileSize - grid.origin, grid.origin - y1 * tileSize,
-                                          x1 * tileSize - grid.origin, grid.origin - y0 * tileSize);
+                                    x1 * tileSize - grid.origin, grid.origin - y0 * tileSize);
         if (!intersects(block)) {
             return;
         }
@@ -439,9 +440,8 @@ QList<QGCTile> MissionTileCollector::tiles(const Options& opt) const
     };
     visit(column(env.MinX), row(env.MaxY), column(env.MaxX) + 1, row(env.MinY) + 1);
 
-    std::sort(result.begin(), result.end(), [](const QGCTile& a, const QGCTile& b) {
-        return (a.y != b.y) ? a.y < b.y : a.x < b.x;
-    });
+    std::sort(result.begin(), result.end(),
+              [](const QGCTile& a, const QGCTile& b) { return (a.y != b.y) ? a.y < b.y : a.x < b.x; });
     return result;
 }
 

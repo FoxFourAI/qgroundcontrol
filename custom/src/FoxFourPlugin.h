@@ -26,7 +26,8 @@ class Plugin;
 class QQmlApplicationEngine;
 Q_DECLARE_LOGGING_CATEGORY(FoxFourLog)
 
-class FoxFourPlugin : public QGCCorePlugin {
+class FoxFourPlugin : public QGCCorePlugin
+{
     Q_OBJECT
     Q_PROPERTY(QString version MEMBER _version)
     Q_PROPERTY(ParameterSetter* parameterSetter READ parameterSetter MEMBER _parameterSetter)
@@ -39,22 +40,28 @@ public:
     void init() final;
     void factValueGridCreateDefaultSettings(FactValueGrid* factValueGrid) override;
     void cleanup() final;
+
     QGCOptions* options() final { return _options; }
+
     MandatoryParameters* mandatoryParameters();
     VideoReceiver* createVideoReceiver(QObject* parent) override;
 
     ParameterSetter* parameterSetter();
+
     MissionTileController* missionTileController() { return _missionTileController; }
 
     QQmlApplicationEngine* createQmlApplicationEngine(QObject* parent) final;
     void paletteOverride(const QString& colorName, QGCPalette::PaletteColorInfo_t& colorInfo) override;
 
     quint64 latestAvailableTimestamp();
-    quint64 latestKlvTimestamp() {return _latestKlvTimestamp;}
-    quint64 latestSeiTimestamp() {return _latestSeiTimestamp;}
+
+    quint64 latestKlvTimestamp() { return _latestKlvTimestamp; }
+
+    quint64 latestSeiTimestamp() { return _latestSeiTimestamp; }
 
 private slots:
     void _advancedChanged(bool advanced);
+
 private:
     ParameterSetter* _parameterSetter = nullptr;
     QString _version = "0.0.0";
@@ -71,11 +78,15 @@ private:
 
 /*===========================================================================*/
 
-class CustomOverrideInterceptor : public QQmlAbstractUrlInterceptor {
+class CustomOverrideInterceptor : public QQmlAbstractUrlInterceptor
+{
 public:
     CustomOverrideInterceptor();
-    void setPlugins(QList<Plugin*> plugins) {_plugins = plugins;}
+
+    void setPlugins(QList<Plugin*> plugins) { _plugins = plugins; }
+
     QUrl intercept(const QUrl& url, QQmlAbstractUrlInterceptor::DataType type) final;
+
 private:
     QList<Plugin*> _plugins;
 };

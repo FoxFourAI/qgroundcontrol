@@ -1,14 +1,17 @@
 #pragma once
 
 #include <QtCore/QElapsedTimer>
-#include "VehicleCameraControl.h"
+
 #include "Vehicle.h"
-class FoxFourCameraControl : public VehicleCameraControl {
+#include "VehicleCameraControl.h"
+
+class FoxFourCameraControl : public VehicleCameraControl
+{
     Q_OBJECT
     Q_PROPERTY(bool zoomEnabled READ zoomEnabled NOTIFY zoomEnabledChanged)
     Q_PROPERTY(Fact* minZoomLevel READ minZoomLevel NOTIFY minZoomLevelChanged)
     Q_PROPERTY(Fact* maxZoomLevel READ maxZoomLevel NOTIFY maxZoomLevelChanged)
-    Q_PROPERTY(Fact* bitrate      READ bitrate      NOTIFY bitrateChanged)
+    Q_PROPERTY(Fact* bitrate READ bitrate NOTIFY bitrateChanged)
     Q_PROPERTY(int cameraIndex READ cameraIndex NOTIFY cameraSwitched)
     Q_PROPERTY(int streamIndex READ streamIndex NOTIFY streamSwitched)
 public:
@@ -30,21 +33,13 @@ public:
     virtual void handleSettings(const mavlink_camera_settings_t& settings);
     void handleStorageInfo(const mavlink_storage_information_t& st);
 
-    Fact* maxZoomLevel() {
-        return _maxZoomFact;
-    }
+    Fact* maxZoomLevel() { return _maxZoomFact; }
 
-    Fact* minZoomLevel() {
-        return _minZoomFact;
-    }
+    Fact* minZoomLevel() { return _minZoomFact; }
 
-    Fact* bitrate() {
-        return _bitrateFact;
-    }
+    Fact* bitrate() { return _bitrateFact; }
 
-    [[nodiscard]] int cameraIndex() const {
-        return _cameraIndex;
-    }
+    [[nodiscard]] int cameraIndex() const { return _cameraIndex; }
 
     bool toggleVideoRecording() override;
     int streamIndex() const;
@@ -59,18 +54,21 @@ signals:
     void streamSwitched();
 
 public slots:
+
     [[nodiscard]] bool zoomEnabled() const { return _zoomEnabled; }
 
 protected slots:
     virtual void _processRecordingChanged();
-    void _connectFact(int componentId, Fact *fact);
+    void _connectFact(int componentId, Fact* fact);
 
 protected:
     void _fetchFacts();
     void _requestTrackingStatus() override;
     void _unsubscribeFromCameraFact();
-    static void _zoomResponse(void* resultHandlerData, int compId, const mavlink_command_ack_t& ack, Vehicle::MavCmdResultFailureCode_t failureCode);
+    static void _zoomResponse(void* resultHandlerData, int compId, const mavlink_command_ack_t& ack,
+                              Vehicle::MavCmdResultFailureCode_t failureCode);
     void _updateZoomEnable();
+
 protected:
     friend void _streamSwitchHandler(void *resultHandlerData, int compId, const mavlink_command_ack_t &ack, Vehicle::MavCmdResultFailureCode_t failureCode);
     int         _cameraIndex = 1;

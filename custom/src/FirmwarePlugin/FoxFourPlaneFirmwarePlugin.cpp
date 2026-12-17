@@ -8,24 +8,29 @@
  ****************************************************************************/
 
 #include "FoxFourPlaneFirmwarePlugin.h"
-#include "FoxFourAutoPilotPlugin.h"
-#include "Vehicle.h"
+
 #include "Camera/FoxFourCameraControl.h"
+#include "FoxFourAutoPilotPlugin.h"
 #include "ParameterMetaData/FoxFourParameterMetaData.h"
-AutoPilotPlugin* FoxFourPlaneFirmwarePlugin::autopilotPlugin(Vehicle *vehicle) const
+#include "Vehicle.h"
+
+AutoPilotPlugin* FoxFourPlaneFirmwarePlugin::autopilotPlugin(Vehicle* vehicle) const
 {
     return new FoxFourAutoPilotPlugin(vehicle, vehicle);
 }
 
-MavlinkCameraControlInterface *FoxFourPlaneFirmwarePlugin::createCameraControl(const mavlink_camera_information_t *info, Vehicle *vehicle, int compID, QObject *parent) const
+MavlinkCameraControlInterface* FoxFourPlaneFirmwarePlugin::createCameraControl(const mavlink_camera_information_t* info,
+                                                                               Vehicle* vehicle, int compID,
+                                                                               QObject* parent) const
 {
     return new FoxFourCameraControl(info, vehicle, compID, parent);
 }
 
-const QVariantList &FoxFourPlaneFirmwarePlugin::toolIndicators(const Vehicle *vehicle)
+const QVariantList& FoxFourPlaneFirmwarePlugin::toolIndicators(const Vehicle* vehicle)
 {
-    if(_toolIndicatorList.isEmpty()){
-        _toolIndicatorList.append(QVariant::fromValue(QUrl::fromUserInput("qrc:/Custom/qml/Toolbar/CopterIndicator.qml")));
+    if (_toolIndicatorList.isEmpty()) {
+        _toolIndicatorList.append(
+            QVariant::fromValue(QUrl::fromUserInput("qrc:/Custom/qml/Toolbar/CopterIndicator.qml")));
         _toolIndicatorList.append(QVariant::fromValue(QUrl::fromUserInput("qrc:/Custom/qml/Toolbar/VioIndicator.qml")));
         _toolIndicatorList.append(ArduPlaneFirmwarePlugin::toolIndicators(vehicle));
 #ifdef SNS_ENABLE
@@ -37,7 +42,8 @@ const QVariantList &FoxFourPlaneFirmwarePlugin::toolIndicators(const Vehicle *ve
     return _toolIndicatorList;
 }
 
-ParameterMetaData* FoxFourPlaneFirmwarePlugin::_createParameterMetaData() {
-    //returning custom parameters metadata
+ParameterMetaData* FoxFourPlaneFirmwarePlugin::_createParameterMetaData()
+{
+    // returning custom parameters metadata
     return new FoxFourParameterMetaData(this);
 }

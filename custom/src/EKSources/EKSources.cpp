@@ -56,7 +56,7 @@ void EKSources::_handleFact(Fact* fact)
 
     for (int i = 0; i < _sourcesFact.size(); i++) {
         if (_sourcesFact[i] == fact) {
-            connect(fact, &Fact::rawValueChanged, this, [this,i] (const QVariant &value){
+            connect(fact, &Fact::rawValueChanged, this, [this, i](const QVariant& value) {
                 static const QMap<int, QString> names = {{-1, "----"},        {0, "NONE"},         {3, "GPS"},
                                                          {4, "Beacon"},       {5, "Optical Flow"}, {6, "VIO"},
                                                          {7, "Wheel Encoder"}};

@@ -14,8 +14,7 @@
 
 QGC_LOGGING_CATEGORY(MissionTileControllerLog, "FoxFour.MissionTileController")
 
-MissionTileController::MissionTileController(QObject* parent)
-    : QObject(parent)
+MissionTileController::MissionTileController(QObject* parent) : QObject(parent)
 {
     connect(&_watcher, &QFutureWatcher<Result>::finished, this, &MissionTileController::_onCalculated);
 }
@@ -56,11 +55,12 @@ QString MissionTileController::tileSizeStr() const
 QString MissionTileController::_currentMapType()
 {
     FlightMapSettings* const settings = SettingsManager::instance()->flightMapSettings();
-    return settings->mapProvider()->rawValue().toString() + QStringLiteral(" ") + settings->mapType()->rawValue().toString();
+    return settings->mapProvider()->rawValue().toString() + QStringLiteral(" ") +
+           settings->mapType()->rawValue().toString();
 }
 
 MissionTileController::Result MissionTileController::_compute(const MissionTileCollector& collector,
-                                                             const MissionTileCollector::Options& opt)
+                                                              const MissionTileCollector::Options& opt)
 {
     Result result;
     if (!collector.isEmpty()) {
@@ -142,10 +142,8 @@ bool MissionTileController::startDownload(MissionController* missionController, 
         setName = QStringLiteral("%1 (%2)").arg(baseName).arg(i);
     }
 
-    manager->startDownloadTiles(setName, mapType, _tiles,
-                                _topLeft.longitude(), _topLeft.latitude(),
-                                _bottomRight.longitude(), _bottomRight.latitude(),
-                                _options.zoom, _options.zoom);
+    manager->startDownloadTiles(setName, mapType, _tiles, _topLeft.longitude(), _topLeft.latitude(),
+                                _bottomRight.longitude(), _bottomRight.latitude(), _options.zoom, _options.zoom);
     return true;
 }
 
@@ -156,5 +154,5 @@ void MissionTileController::setMapType(const QString& newType)
     }
     _mapType = newType;
     emit mapTypeChanged();
-    emit tilesChanged();   // tileSizeStr depends on the map type
+    emit tilesChanged();  // tileSizeStr depends on the map type
 }

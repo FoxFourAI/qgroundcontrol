@@ -1,6 +1,9 @@
 #include "EKFStatusReportHandler.h"
+
 #include "Vehicle.h"
-EKFStatusReportHandler::EKFStatusReportHandler(Vehicle* vehicle, QObject* parent): QObject(parent) {
+
+EKFStatusReportHandler::EKFStatusReportHandler(Vehicle* vehicle, QObject* parent) : QObject(parent)
+{
     connect(vehicle, &Vehicle::mavlinkMessageReceived, this, &EKFStatusReportHandler::_handleMavMsg);
 }
 
@@ -39,9 +42,9 @@ float EKFStatusReportHandler::compass() const
     return _compass;
 }
 
-void EKFStatusReportHandler::_handleMavMsg(const mavlink_message_t& msg) {
-
-    if (msg.msgid !=MAVLINK_MSG_ID_EKF_STATUS_REPORT) {
+void EKFStatusReportHandler::_handleMavMsg(const mavlink_message_t& msg)
+{
+    if (msg.msgid != MAVLINK_MSG_ID_EKF_STATUS_REPORT) {
         return;
     }
 
@@ -57,7 +60,4 @@ void EKFStatusReportHandler::_handleMavMsg(const mavlink_message_t& msg) {
     _terrainAlt = decoded.terrain_alt_variance;
     _airspeed = decoded.airspeed_variance;
     emit statusReceived();
-
 }
-
-

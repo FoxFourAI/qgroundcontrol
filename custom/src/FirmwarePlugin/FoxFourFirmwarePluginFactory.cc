@@ -15,7 +15,8 @@ FoxFourFirmwarePluginFactory FoxFourFirmwarePluginFactoryImp;
 
 FoxFourFirmwarePluginFactory::FoxFourFirmwarePluginFactory() {}
 
-QList<QGCMAVLinkTypes::FirmwareClass_t> FoxFourFirmwarePluginFactory::supportedFirmwareClasses() const {
+QList<QGCMAVLinkTypes::FirmwareClass_t> FoxFourFirmwarePluginFactory::supportedFirmwareClasses() const
+{
     return {QGCMAVLink::FirmwareClassArduPilot};
 }
 
@@ -24,16 +25,16 @@ FirmwarePlugin* FoxFourFirmwarePluginFactory::firmwarePluginForAutopilot(MAV_AUT
 {
     // For now F4 only supported ArduPilot
     if (autopilotType == MAV_AUTOPILOT_ARDUPILOTMEGA) {
-            switch (vehicleType) {
-                case MAV_TYPE_FIXED_WING:
-                    return new FoxFourPlaneFirmwarePlugin;
-                    break;
-                case MAV_TYPE_QUADROTOR:
-                    return new FoxFourCopterFirmwarePlugin;
-                    break;
-                default:
-                    return nullptr;
-            }
+        switch (vehicleType) {
+            case MAV_TYPE_FIXED_WING:
+                return new FoxFourPlaneFirmwarePlugin;
+                break;
+            case MAV_TYPE_QUADROTOR:
+                return new FoxFourCopterFirmwarePlugin;
+                break;
+            default:
+                return nullptr;
+        }
     }
     return nullptr;
 }

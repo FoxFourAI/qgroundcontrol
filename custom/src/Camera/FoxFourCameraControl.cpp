@@ -10,27 +10,26 @@
 #include <QtXml/QDomNodeList>
 
 #include "FTPManager.h"
-#include "FoxFourSettings.h"
 #include "FoxFourAutoPilotPlugin.h"
 #include "FoxFourPlugin.h"
-#include "VideoManager.h"
-#include "VideoReceiver/FoxFourGstVideoReceiver.h"
+#include "FoxFourSettings.h"
 #include "MissionCommandTree.h"
 #include "ParameterManager.h"
 #include "ParameterSetter.h"
 #include "QGCCameraIO.h"
+#include "QGCCameraManager.h"
 #include "QGCCorePlugin.h"
 #include "SettingsManager.h"
 #include "VideoManager.h"
-#include "QGCCameraManager.h"
+#include "VideoReceiver/FoxFourGstVideoReceiver.h"
 #include "f4_autonomy/f4_autonomy.h"
 QGC_LOGGING_CATEGORY(FoxFourCameraControlLog, "FoxFour.CameraControl")
-
 
 //-----------------------------------------------------------------------------
 FoxFourCameraControl::FoxFourCameraControl(const mavlink_camera_information_t* info, Vehicle* vehicle, int compID,
                                            QObject* parent)
-    : VehicleCameraControl(info, vehicle, compID, parent) {
+    : VehicleCameraControl(info, vehicle, compID, parent)
+{
     setCameraMode(CameraMode::CAM_MODE_VIDEO);
     connect(VideoManager::instance(), &VideoManager::recordingChanged, this,
             &FoxFourCameraControl::_processRecordingChanged);
@@ -39,15 +38,15 @@ FoxFourCameraControl::FoxFourCameraControl(const mavlink_camera_information_t* i
     connect(vehicle->parameterManager(), &ParameterManager::factAdded, this, &FoxFourCameraControl::_connectFact);
     _fetchFacts();
 
-    //Requesting camera calibration message from vehicle.
-    _vehicle->requestMessage([](void*, MAV_RESULT, Vehicle::RequestMessageResultHandlerFailureCode_t, const mavlink_message_t&){},
-                             nullptr,
-                             _compID,
-                             MAVLINK_MSG_ID_F4_CAM_CALIBR);
+    // Requesting camera calibration message from vehicle.
+    _vehicle->requestMessage(
+        [](void*, MAV_RESULT, Vehicle::RequestMessageResultHandlerFailureCode_t, const mavlink_message_t&) {}, nullptr,
+        _compID, MAVLINK_MSG_ID_F4_CAM_CALIBR);
 }
 
 //-----------------------------------------------------------------------------
-FoxFourCameraControl::~FoxFourCameraControl() {
+FoxFourCameraControl::~FoxFourCameraControl()
+{
     // Stop all timers to prevent them from firing during or after destruction
     _captureStatusTimer.stop();
     _videoRecordTimeUpdateTimer.stop();
@@ -61,7 +60,8 @@ FoxFourCameraControl::~FoxFourCameraControl() {
 }
 
 //-----------------------------------------------------------------------------
-bool FoxFourCameraControl::startVideoRecording() {
+bool FoxFourCameraControl::startVideoRecording()
+{
     if (!_resetting) {
         VideoManager::instance()->startRecording();
         _setVideoCaptureStatus(VIDEO_CAPTURE_STATUS_RUNNING);
@@ -71,9 +71,10 @@ bool FoxFourCameraControl::startVideoRecording() {
 }
 
 //-----------------------------------------------------------------------------
-void FoxFourCameraControl::handleSettings(const mavlink_camera_settings_t& settings) {
+void FoxFourCameraControl::handleSettings(const mavlink_camera_settings_t& settings)
+{
     qCDebug(FoxFourCameraControlLog) << "Received CAMERA_SETTINGS Mode:" << settings.mode_id
-                              << "- stopping timer, resetting retries";
+                                     << "- stopping timer, resetting retries";
     _cameraSettingsTimer.stop();
     _cameraSettingsRetries = 0;
     // FIXME: for now just hardcoding to support older VGM firmware with mode_id hardcoded to photo in mavsdk
@@ -88,7 +89,8 @@ void FoxFourCameraControl::handleSettings(const mavlink_camera_settings_t& setti
 }
 
 //-----------------------------------------------------------------------------
-void FoxFourCameraControl::_processRecordingChanged() {
+void FoxFourCameraControl::_processRecordingChanged()
+{
     bool isRecording = VideoManager::instance()->recording();
     if (!isRecording && !capturesVideo() && _videoCaptureStatus() == VIDEO_CAPTURE_STATUS_RUNNING) {
         _videoRecordTimeUpdateTimer.stop();
@@ -97,7 +99,8 @@ void FoxFourCameraControl::_processRecordingChanged() {
 }
 
 //-----------------------------------------------------------------------------
-void FoxFourCameraControl::_connectFact([[maybe_unused]] int componentId, Fact* fact) {
+void FoxFourCameraControl::_connectFact([[maybe_unused]] int componentId, Fact* fact)
+{
     // signing to maximal zoom value
     if (fact->name() == "VID_ZOOM_MAX" && _maxZoomFact == nullptr) {
         _maxZoomFact = fact;
@@ -110,45 +113,48 @@ void FoxFourCameraControl::_connectFact([[maybe_unused]] int componentId, Fact* 
         emit minZoomLevelChanged();
     }
 
-    if(fact->name() == "VID_OUT_UDP_BTRT" && _bitrateFact == nullptr) {
+    if (fact->name() == "VID_OUT_UDP_BTRT" && _bitrateFact == nullptr) {
         _bitrateFact = fact;
         emit bitrateChanged();
     }
 }
 
-//Fetching facts on initialize complete, because sometimes camera can be created after all parameters are loaded.
+// Fetching facts on initialize complete, because sometimes camera can be created after all parameters are loaded.
 void FoxFourCameraControl::_fetchFacts()
 {
-    auto pm=_vehicle->parameterManager();
-    auto vgmId = reinterpret_cast<FoxFourAutoPilotPlugin*>(_vehicle->autopilotPlugin())->onboardComputersManager()->currentComputerComponent();
+    auto pm = _vehicle->parameterManager();
+    auto vgmId = reinterpret_cast<FoxFourAutoPilotPlugin*>(_vehicle->autopilotPlugin())
+                     ->onboardComputersManager()
+                     ->currentComputerComponent();
 
-    if(pm->parameterExists(vgmId, "VID_ZOOM_MAX")) {
-        _connectFact(vgmId,pm->getParameter(vgmId,"VID_ZOOM_MAX"));
+    if (pm->parameterExists(vgmId, "VID_ZOOM_MAX")) {
+        _connectFact(vgmId, pm->getParameter(vgmId, "VID_ZOOM_MAX"));
     }
-    if(pm->parameterExists(vgmId, "VID_ZOOM_MIN")) {
+    if (pm->parameterExists(vgmId, "VID_ZOOM_MIN")) {
         _connectFact(vgmId, pm->getParameter(vgmId, "VID_ZOOM_MIN"));
     }
-    if(pm->parameterExists(vgmId, "VID_OUT_UDP_BTRT")) {
+    if (pm->parameterExists(vgmId, "VID_OUT_UDP_BTRT")) {
         _connectFact(vgmId, pm->getParameter(vgmId, "VID_OUT_UDP_BTRT"));
     }
 }
 
 //-----------------------------------------------------------------------------
-void FoxFourCameraControl::_requestTrackingStatus() {
+void FoxFourCameraControl::_requestTrackingStatus()
+{
     uint64_t rate = 1'000'000 / SettingsManager::instance()->foxFourSettings()->trackingRate()->rawValue().toInt();
     _vehicle->sendMavCommand(_compID, MAV_CMD_SET_MESSAGE_INTERVAL, true, MAVLINK_MSG_ID_CAMERA_TRACKING_IMAGE_STATUS,
                              rate);  // Interval (us)
 }
 
 //-----------------------------------------------------------------------------
-void FoxFourCameraControl::_zoomResponse(void *resultHandlerData, int /*compId*/, const mavlink_command_ack_t &ack, Vehicle::MavCmdResultFailureCode_t /*failureCode*/)
+void FoxFourCameraControl::_zoomResponse(void* resultHandlerData, int /*compId*/, const mavlink_command_ack_t& ack,
+                                         Vehicle::MavCmdResultFailureCode_t /*failureCode*/)
 {
     auto camControl = reinterpret_cast<FoxFourCameraControl*>(resultHandlerData);
     qCDebug(FoxFourCameraControlLog) << "new factor is " << ack.result_param2 / 100.;
     camControl->_zoomLevel = ack.result_param2 / 100.;
     camControl->_updateZoomEnable();
     emit camControl->zoomLevelChanged();
-
 }
 
 void FoxFourCameraControl::_updateZoomEnable()
@@ -178,7 +184,8 @@ void _streamSwitchHandler(void* resultHandlerData,[[maybe_unused]] int compId, c
 }
 
 //-----------------------------------------------------------------------------
-bool FoxFourCameraControl::toggleVideoRecording() {
+bool FoxFourCameraControl::toggleVideoRecording()
+{
     if (captureVideoState() == CaptureVideoState::CaptureVideoStateCapturing) {
         qCDebug(FoxFourCameraControlLog) << "stopping capturing";
         return stopVideoRecording();
@@ -206,7 +213,8 @@ void FoxFourCameraControl::setStreamIndex(int index) {
 }
 
 //-----------------------------------------------------------------------------
-void FoxFourCameraControl::handleStorageInfo(const mavlink_storage_information_t& st) {
+void FoxFourCameraControl::handleStorageInfo(const mavlink_storage_information_t& st)
+{
     VehicleCameraControl::handleStorageInformation(st);
     qCDebug(FoxFourCameraControlLog) << "capacity changed";
     emit storageCapacityChanged(_storageTotal, _storageFree);
@@ -214,7 +222,8 @@ void FoxFourCameraControl::handleStorageInfo(const mavlink_storage_information_t
 }
 
 //-----------------------------------------------------------------------------
-bool FoxFourCameraControl::stopVideoRecording() {
+bool FoxFourCameraControl::stopVideoRecording()
+{
     if (!_resetting) {
         // Again, if camera doesn't have the recording, do one on the ground station
         if (captureVideoState() != CaptureVideoState::CaptureVideoStateCapturing) {
@@ -231,17 +240,18 @@ bool FoxFourCameraControl::stopVideoRecording() {
 }
 
 //-----------------------------------------------------------------------------
-void FoxFourCameraControl::startTracking(QRectF rec, bool zoom) {
-
+void FoxFourCameraControl::startTracking(QRectF rec, bool zoom)
+{
     uint64_t time = reinterpret_cast<FoxFourPlugin*>(FoxFourPlugin::instance())->latestAvailableTimestamp();
 
     if (_trackingImageRect != rec) {
         _trackingImageRect = rec;
 
         qCDebug(FoxFourCameraControlLog) << "Start Tracking (Rectangle: [" << static_cast<float>(rec.x()) << ", "
-                                  << static_cast<float>(rec.y()) << "] - [" << static_cast<float>(rec.x() + rec.width())
-                                  << ", " << static_cast<float>(rec.y() + rec.height()) << "]"
-                                  << ", Timestamp: " << time;
+                                         << static_cast<float>(rec.y()) << "] - ["
+                                         << static_cast<float>(rec.x() + rec.width()) << ", "
+                                         << static_cast<float>(rec.y() + rec.height()) << "]"
+                                         << ", Timestamp: " << time;
         // if we are zooming, calculating new zoom level and setting it.
         if (zoom) {
             // for now zoom is just a bit in timestamp
@@ -271,13 +281,14 @@ void FoxFourCameraControl::startTracking(QRectF rec, bool zoom) {
 
         // Request tracking status
         if (!zoom) {
-        _requestTrackingStatus();
+            _requestTrackingStatus();
         }
     }
 }
 
 //-----------------------------------------------------------------------------
-void FoxFourCameraControl::stopTracking() {
+void FoxFourCameraControl::stopTracking()
+{
     qCDebug(FoxFourCameraControlLog) << "Stop Tracking";
     uint64_t timestamp = reinterpret_cast<FoxFourPlugin*>(FoxFourPlugin::instance())->latestAvailableTimestamp();
     uint32_t timestampLow = static_cast<uint32_t>(timestamp);
@@ -288,7 +299,7 @@ void FoxFourCameraControl::stopTracking() {
     std::memcpy(&param2, &timestampHigh, sizeof(param2));
 
     //-- Stop Tracking
-    //MavSDK handle first and second parameters as a timestamp, which is not described in the documentation.
+    // MavSDK handle first and second parameters as a timestamp, which is not described in the documentation.
     _vehicle->sendMavCommand(_compID, MAV_CMD_CAMERA_STOP_TRACKING, false, param1, param2);
 
     //-- Stop Sending Tracking Status
@@ -300,18 +311,19 @@ void FoxFourCameraControl::stopTracking() {
 }
 
 //-----------------------------------------------------------------------------
-void FoxFourCameraControl::setZoomLevel(qreal level) {
-
-    if(!hasZoom()) {
+void FoxFourCameraControl::setZoomLevel(qreal level)
+{
+    if (!hasZoom()) {
         return;
     }
     //-- Limit
     level = std::min(std::max(level, 0.0), 100.0);
-    Vehicle::MavCmdAckHandlerInfo_t *hndl = new Vehicle::MavCmdAckHandlerInfo_t;
+    Vehicle::MavCmdAckHandlerInfo_t* hndl = new Vehicle::MavCmdAckHandlerInfo_t;
     hndl->resultHandlerData = this;
-    hndl->resultHandler = [](void* resultHandlerData, int /*compId*/, const mavlink_command_ack_t& /*ack*/, Vehicle::MavCmdResultFailureCode_t /*failureCode*/) {
+    hndl->resultHandler = [](void* resultHandlerData, int /*compId*/, const mavlink_command_ack_t& /*ack*/,
+                             Vehicle::MavCmdResultFailureCode_t /*failureCode*/) {
         auto camControl = reinterpret_cast<FoxFourCameraControl*>(resultHandlerData);
-        if(camControl->_pendingZoom < 0) {
+        if (camControl->_pendingZoom < 0) {
             return;
         }
         camControl->_zoomLevel = camControl->_pendingZoom;
@@ -319,46 +331,44 @@ void FoxFourCameraControl::setZoomLevel(qreal level) {
         camControl->_updateZoomEnable();
         emit camControl->zoomLevelChanged();
     };
-    if(_vehicle) {
+    if (_vehicle) {
         _pendingZoom = level;
-        _vehicle->sendMavCommandWithHandler(
-            hndl,
-            _compID,                                // Target component
-            MAV_CMD_SET_CAMERA_ZOOM,                // Command id
-            ZOOM_TYPE_RANGE,                        // Zoom type
-            static_cast<float>(level));             // Level
+        _vehicle->sendMavCommandWithHandler(hndl,
+                                            _compID,                     // Target component
+                                            MAV_CMD_SET_CAMERA_ZOOM,     // Command id
+                                            ZOOM_TYPE_RANGE,             // Zoom type
+                                            static_cast<float>(level));  // Level
     }
 }
 
 //-----------------------------------------------------------------------------
 void FoxFourCameraControl::zoomToRegion(QRectF rec)
 {
-    int vgmCompID = reinterpret_cast<FoxFourAutoPilotPlugin*>(_vehicle->autopilotPlugin())->onboardComputersManager()->currentComputerComponent();
-    if(vgmCompID == 0){
+    int vgmCompID = reinterpret_cast<FoxFourAutoPilotPlugin*>(_vehicle->autopilotPlugin())
+                        ->onboardComputersManager()
+                        ->currentComputerComponent();
+    if (vgmCompID == 0) {
         return;
     }
     uint64_t time = reinterpret_cast<FoxFourPlugin*>(FoxFourPlugin::instance())->latestKlvTimestamp();
     uint32_t timestampLow = static_cast<uint32_t>(time);
     uint32_t timestampHigh = static_cast<uint32_t>(time >> 32);
     float param5;
-    memset(&param5,timestampLow,sizeof(uint32_t));
+    memset(&param5, timestampLow, sizeof(uint32_t));
     float param6;
-    memset(&param6,timestampHigh,sizeof(uint32_t));
+    memset(&param6, timestampHigh, sizeof(uint32_t));
     auto handler = new Vehicle::MavCmdAckHandlerInfo_t();
     handler->resultHandlerData = this;
     handler->resultHandler = _zoomResponse;
-    _vehicle->sendMavCommandWithHandler(handler,vgmCompID, MAV_CMD_DO_REGION_ZOOM,
-                             rec.topLeft().x(),
-                             rec.topLeft().y(),
-                             rec.width(),
-                             rec.height(),
-                             param5,
-                             param6);
+    _vehicle->sendMavCommandWithHandler(handler, vgmCompID, MAV_CMD_DO_REGION_ZOOM, rec.topLeft().x(),
+                                        rec.topLeft().y(), rec.width(), rec.height(), param5, param6);
 }
 
-void FoxFourCameraControl::handleCameraCaptureStatus([[maybe_unused]] const mavlink_camera_capture_status_t& cameraCaptureStatus) {
-    //For now camera capture status sends zeros, so do not handle them.
-    // VehicleCameraControl::handleCameraCaptureStatus(cameraCaptureStatus);
+void FoxFourCameraControl::handleCameraCaptureStatus(
+    [[maybe_unused]] const mavlink_camera_capture_status_t& cameraCaptureStatus)
+{
+    // For now camera capture status sends zeros, so do not handle them.
+    //  VehicleCameraControl::handleCameraCaptureStatus(cameraCaptureStatus);
 }
 
 int FoxFourCameraControl::streamIndex() const
