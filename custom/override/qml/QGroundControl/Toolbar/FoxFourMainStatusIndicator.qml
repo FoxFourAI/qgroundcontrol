@@ -214,36 +214,36 @@ RowLayout {
                     }
                 }
 
-                LabelledComboBox {
-                    id:                 primaryLinkCombo
-                    Layout.alignment:   Qt.AlignTop
-                    label:              qsTr("Primary Link")
-                    alternateText:      _primaryLinkName
-                    visible:            _activeVehicle && _activeVehicle.vehicleLinkManager.linkNames.length > 1
+                // LabelledComboBox {
+                //     id:                 primaryLinkCombo
+                //     Layout.alignment:   Qt.AlignTop
+                //     label:              qsTr("Primary Link")
+                //     alternateText:      _primaryLinkName
+                //     visible:            _activeVehicle && _activeVehicle.vehicleLinkManager.linkNames.length > 1
 
-                    property var    _rgLinkNames:       _activeVehicle ? _activeVehicle.vehicleLinkManager.linkNames : [ ]
-                    property var    _rgLinkStatus:      _activeVehicle ? _activeVehicle.vehicleLinkManager.linkStatuses : [ ]
-                    property string _primaryLinkName:   _activeVehicle ? _activeVehicle.vehicleLinkManager.primaryLinkName : ""
+                //     property var    _rgLinkNames:       _activeVehicle ? _activeVehicle.vehicleLinkManager.linkNames : [ ]
+                //     property var    _rgLinkStatus:      _activeVehicle ? _activeVehicle.vehicleLinkManager.linkStatuses : [ ]
+                //     property string _primaryLinkName:   _activeVehicle ? _activeVehicle.vehicleLinkManager.primaryLinkName : ""
 
-                    function updateComboModel() {
-                        let linkModel = []
-                        for (let i = 0; i < _rgLinkNames.length; i++) {
-                            let linkStatus = _rgLinkStatus[i]
-                            linkModel.push(_rgLinkNames[i] + (linkStatus === "" ? "" : " " + _rgLinkStatus[i]))
-                        }
-                        primaryLinkCombo.model = linkModel
-                        primaryLinkCombo.currentIndex = -1
-                    }
+                //     function updateComboModel() {
+                //         let linkModel = []
+                //         for (let i = 0; i < _rgLinkNames.length; i++) {
+                //             let linkStatus = _rgLinkStatus[i]
+                //             linkModel.push(_rgLinkNames[i] + (linkStatus === "" ? "" : " " + _rgLinkStatus[i]))
+                //         }
+                //         primaryLinkCombo.model = linkModel
+                //         primaryLinkCombo.currentIndex = -1
+                //     }
 
-                    Component.onCompleted:  updateComboModel()
-                    on_RgLinkNamesChanged:  updateComboModel()
-                    on_RgLinkStatusChanged: updateComboModel()
+                //     Component.onCompleted:  updateComboModel()
+                //     on_RgLinkNamesChanged:  updateComboModel()
+                //     on_RgLinkStatusChanged: updateComboModel()
 
-                    onActivated:    (index) => {
-                        _activeVehicle.vehicleLinkManager.primaryLinkName = _rgLinkNames[index]; currentIndex = -1
-                        mainWindow.closeIndicatorDrawer()
-                    }
-                }
+                //     onActivated:    (index) => {
+                //         _activeVehicle.vehicleLinkManager.primaryLinkName = _rgLinkNames[index]; currentIndex = -1
+                //         mainWindow.closeIndicatorDrawer()
+                //     }
+                // }
             }
 
             SettingsGroupLayout {

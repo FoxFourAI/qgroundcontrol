@@ -44,6 +44,7 @@
         <file alias="QGroundControl/FlyView/FlyViewWidgetLayer.qml">override/qml/QGroundControl/FlyView/FoxFourFlyViewWidgetLayer.qml</file>
         <file alias="QGroundControl/FlyView/FlightDisplayViewVideo.qml">override/qml/QGroundControl/FlyView/FoxFourFlightDisplayViewVideo.qml</file>
         <file alias="QGroundControl/FlyView/FlyViewBottomRightRowLayout.qml">override/qml/QGroundControl/FlyView/FoxFourFlyViewBottomRightRowLayout.qml</file>
+        <file alias="QGroundControl/FlyView/FlyViewTopRightColumnLayout.qml">override/qml/QGroundControl/FlyView/FoxFourFlyViewTopRightColumnLayout.qml</file>
         <file alias="QGroundControl/FlyView/OnScreenCameraTrackingController.qml">override/qml/QGroundControl/FlyView/FoxFourOnScreenCameraTrackingController.qml</file>
         <file alias="QGroundControl/FlyView/GuidedActionsController.qml">override/qml/QGroundControl/FlyView/FoxFourGuidedActionsController.qml</file>
         <!-- PreFlight check -->

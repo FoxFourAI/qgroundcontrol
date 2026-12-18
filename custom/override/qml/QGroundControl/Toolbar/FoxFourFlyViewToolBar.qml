@@ -87,7 +87,7 @@ Item {
                         QGCToolBarButton {
                             id: qgcButton2
                             objectName: "toolbar_qgcLogo"
-                            height: parent.height
+                            Layout.fillHeight: true
                             icon.source: "/res/QGCLogoFull.svg"
                             logo: true
                             onClicked: mainWindow.showToolSelectDialog()
@@ -97,6 +97,51 @@ Item {
                             id: mainStatusIndicator
                             objectName: "toolbar_mainStatusIndicator"
                             Layout.fillHeight: true
+                        }
+
+                        QGCComboBox {
+                            id: primaryLinkCombo
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.leftMargin: ScreenTools.defaultFontPixelWidth
+                            Layout.preferredWidth: _textWidth + leftPadding + rightPadding + ScreenTools.defaultFontPixelWidth * 4
+                            Layout.minimumWidth: Layout.preferredWidth
+                            Layout.maximumHeight: mainStatusLayout.height
+                            visible: !!_activeVehicle && _activeVehicle.vehicleLinkManager.linkNames.length > 1
+                            alternateText: _primaryLinkName
+
+                            property real   _textWidth: 0
+                            property var    _rgLinkNames:     _activeVehicle ? _activeVehicle.vehicleLinkManager.linkNames : []
+                            property var    _rgLinkStatus:    _activeVehicle ? _activeVehicle.vehicleLinkManager.linkStatuses : []
+                            property string _primaryLinkName: _activeVehicle ? _activeVehicle.vehicleLinkManager.primaryLinkName : ""
+
+                            FontMetrics {
+                                id: linkFontMetrics
+                                font: primaryLinkCombo.font
+                            }
+
+                            function updateComboModel() {
+                                let linkModel = []
+                                let widest = 0
+                                for (let i = 0; i < _rgLinkNames.length; i++) {
+                                    const status = _rgLinkStatus[i] || ""
+                                    const label = _rgLinkNames[i] + (status === "" ? "" : " " + status)
+                                    linkModel.push(label)
+                                    widest = Math.max(widest, linkFontMetrics.advanceWidth(label))
+                                }
+                                _textWidth = Math.ceil(widest)
+                                model = linkModel
+                                currentIndex = -1
+                            }
+
+                            Component.onCompleted:  updateComboModel()
+                            on_RgLinkNamesChanged:  updateComboModel()
+                            on_RgLinkStatusChanged: updateComboModel()
+
+                            onActivated: (index) => {
+                                             _activeVehicle.vehicleLinkManager.primaryLinkName = _rgLinkNames[index]
+                                             currentIndex = -1
+                                             mainWindow.closeIndicatorDrawer()
+                                         }
                         }
                     }
 
