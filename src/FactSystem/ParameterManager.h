@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QtCore/QElapsedTimer>
 #include <QtCore/QMap>
 #include <QtCore/QObject>
 #include <QtCore/QString>
@@ -180,6 +181,12 @@ private:
     void _updateProgressBar();
     void _checkInitialLoadComplete();
     void _ftpDownloadComplete(const QString &fileName, const QString &errorMsg);
+    //FoxFour part
+    void _sendParamRequestList(uint8_t componentId);
+    void _handleOnboardComputerHeartbeat(const mavlink_message_t &message);
+    void _requestOnboardComputerParams();
+    void _onboardParamTimeout();
+    bool _waitingForOnboardComputers() const;
     void _ftpDownloadProgress(float progress);
     /// Parse the binary parameter file and inject the parameters in the qgc fact system.
     /// See: https://github.com/ArduPilot/ardupilot/tree/master/libraries/AP_Filesystem
@@ -240,4 +247,19 @@ private:
     Fact _defaultFact;   ///< Used to return default fact, when parameter not found
 
     bool _tryftp = false;
+
+    //FoxFour part
+    /// Onboard computer parameters are requested with a targeted PARAM_REQUEST_LIST once the autopilot FTP
+    /// download has finished: a broadcast during FTP would make the autopilot stream all its parameters too.
+    struct OnboardParamRequest_t {
+        int             requestCount = 0;
+        QElapsedTimer   sinceLastRequest;
+        bool            holdsInitialLoad = false;   ///< true: initial load is not complete until this computer answers or gives up
+    };
+    QMap<uint8_t /* component id */, OnboardParamRequest_t> _onboardParamRequests;  ///< Onboard computers heard from
+    bool _ftpParamDownloadActive = false;   ///< true: the autopilot param.pck download is running
+    bool _ftpParamLoadDone = false;         ///< true: autopilot parameters were loaded over FTP
+    QTimer _onboardParamTimer;              ///< Re-requests onboard computers that hold the initial load
+    static constexpr int kMaxOnboardParamRequests = 3;              ///< Requests per onboard computer that has not answered
+    static constexpr int kOnboardParamRequestIntervalMs = 5000;     ///< Minimum time between those requests
 };
