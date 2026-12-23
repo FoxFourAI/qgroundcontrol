@@ -40,6 +40,7 @@ bool FTPManager::download(uint8_t fromCompId, const QString& fromURI, const QStr
     }
 
     static const StateFunctions_t rgDownloadStateMachine[] = {
+        { &FTPManager::_initialResetSessionsBegin,  &FTPManager::_initialResetSessionsAckOrNak, &FTPManager::_initialResetSessionsTimeout },
         { &FTPManager::_openFileROBegin,            &FTPManager::_openFileROAckOrNak,           &FTPManager::_openFileROTimeout },
         { &FTPManager::_burstReadFileBegin,         &FTPManager::_burstReadFileAckOrNak,        &FTPManager::_burstReadFileTimeout },
         { &FTPManager::_fillMissingBlocksBegin,     &FTPManager::_fillMissingBlocksAckOrNak,    &FTPManager::_fillMissingBlocksTimeout },
@@ -752,8 +753,57 @@ void FTPManager::_openFileROBegin(void)
 
 void FTPManager::_openFileROTimeout(void)
 {
-    qCDebug(FTPManagerLog) << "_openFileROTimeout";
-    _downloadComplete(tr("Download failed"));
+    if (++_downloadState.retryCount > _maxOpenFileRetry) {
+        qCDebug(FTPManagerLog) << "_openFileROTimeout: retries exceeded";
+        _downloadComplete(tr("Download failed"));
+        return;
+    }
+
+    qCDebug(FTPManagerLog) << "_openFileROTimeout: retrying - retryCount" << _downloadState.retryCount;
+    // Resend with the same sequence number. If the request arrived and only the reply was lost,
+    // the vehicle recognizes the duplicate and resends its last reply instead of opening again.
+    _expectedIncomingSeqNumber -= 2;
+    _openFileROBegin();
+}
+
+/// Resets all sessions on the vehicle before opening a file, so that a session left open by an
+/// earlier interrupted transfer cannot block the download. Best effort: a Nak or a timeout still
+/// moves on to opening the file.
+void FTPManager::_initialResetSessionsBegin(void)
+{
+    MavlinkFTP::Request request{};
+    request.hdr.opcode  = MavlinkFTP::kCmdResetSessions;
+    request.hdr.size    = 0;
+    _sendRequestExpectAck(&request);
+}
+
+void FTPManager::_initialResetSessionsAckOrNak(const MavlinkFTP::Request* ackOrNak)
+{
+    MavlinkFTP::OpCode_t requestOpCode = static_cast<MavlinkFTP::OpCode_t>(ackOrNak->hdr.req_opcode);
+
+    if (requestOpCode != MavlinkFTP::kCmdResetSessions) {
+        qCDebug(FTPManagerLog) << "_initialResetSessionsAckOrNak: Disregarding due to incorrect requestOpCode" << MavlinkFTP::opCodeToString(requestOpCode);
+        return;
+    }
+    if (ackOrNak->hdr.seqNumber != _expectedIncomingSeqNumber) {
+        qCDebug(FTPManagerLog) << "_initialResetSessionsAckOrNak: Disregarding due to incorrect sequence actual:expected" << ackOrNak->hdr.seqNumber << _expectedIncomingSeqNumber;
+        return;
+    }
+
+    _ackOrNakTimeoutTimer.stop();
+
+    if (ackOrNak->hdr.opcode == MavlinkFTP::kRspNak) {
+        qCDebug(FTPManagerLog) << "_initialResetSessionsAckOrNak: Nak -" << _errorMsgFromNak(ackOrNak) << "- continuing";
+    } else {
+        qCDebug(FTPManagerLog) << "_initialResetSessionsAckOrNak: Ack";
+    }
+    _advanceStateMachine();
+}
+
+void FTPManager::_initialResetSessionsTimeout(void)
+{
+    qCDebug(FTPManagerLog) << "_initialResetSessionsTimeout - continuing";
+    _advanceStateMachine();
 }
 
 void FTPManager::_openFileROAckOrNak(const MavlinkFTP::Request* ackOrNak)
@@ -792,6 +842,15 @@ void FTPManager::_openFileROAckOrNak(const MavlinkFTP::Request* ackOrNak)
         }
     } else if (ackOrNak->hdr.opcode == MavlinkFTP::kRspNak) {
         qCDebug(FTPManagerLog) << "_handlOpenFileROAck: Nak -" << _errorMsgFromNak(ackOrNak);
+        const MavlinkFTP::ErrorCode_t errorCode = static_cast<MavlinkFTP::ErrorCode_t>(ackOrNak->data[0]);
+        if ((errorCode == MavlinkFTP::kErrNoSessionsAvailable) && !_downloadState.noSessionsResetDone) {
+            // Another session is holding the vehicle: reset sessions once and open again
+            qCDebug(FTPManagerLog) << "_openFileROAckOrNak: no sessions available - resetting sessions and retrying";
+            _downloadState.noSessionsResetDone = true;
+            _downloadState.retryCount = 0;
+            _startStateMachine();
+            return;
+        }
         _downloadComplete(tr("Download failed") + ": " + _errorMsgFromNak(ackOrNak));
     }
 }
