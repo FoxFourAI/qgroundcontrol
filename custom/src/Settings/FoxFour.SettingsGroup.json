@@ -218,12 +218,28 @@
             "keywords":"HUD speed"
         },
         {
+            "name": "hudSpeedSwap",
+            "shortDesc": "Swap AS and GS",
+            "type": "bool",
+            "default": false,
+            "label": "Swap AS and GS",
+            "keywords":"HUD speed swap"
+        },
+        {
             "name": "hudAltitude",
             "shortDesc": "Show altitude ladder",
             "type": "bool",
             "default": true,
             "label": "Altitude",
             "keywords":"HUD altitude"
+        },
+        {
+            "name": "hudAltitudeSwap",
+            "shortDesc": "Swap AGL and ASL",
+            "type": "bool",
+            "default": true,
+            "label": "Swap AGL and ASL",
+            "keywords":"HUD altitude swap"
         },
         {
             "name": "hudHorizon",
@@ -236,13 +252,24 @@
         {
             "name": "hudHorizonPitchGap",
             "shortDesc": "Pitch ladder spacing",
-            "type": "uint32",
-            "default": 10,
-            "increment": 10,
-            "min": 10,
-            "max": 500,
+            "type": "double",
+            "default": 0.5,
+            "increment": 0.01,
+            "min": 0,
+            "max": 1,
             "label": "Pitch ladder spacing",
             "keywords":"horizon pitch ladder spacing"
+        },
+        {
+            "name": "hudHorMargins",
+            "shortDesc": "Horizontal margins",
+            "type": "double",
+            "default": 0.2,
+            "increment": 0.01,
+            "min": 0,
+            "max": 1,
+            "label": "Horizontal margins",
+            "keywords":"margins vertical"
         },
         {
             "name": "hudHorizonBirdWidth",

@@ -381,16 +381,30 @@ Item {
                         fact: control._settings.hudRoll
                     }
                     FactCheckBoxSlider {
+                        id:speedTape
                         visible: hudGroup.showFull
                         Layout.fillWidth: true
                         text: fact.label
                         fact: control._settings.hudSpeed
                     }
                     FactCheckBoxSlider {
+                        visible: hudGroup.showFull && speedTape.checked
+                        Layout.fillWidth: true
+                        text: fact.label
+                        fact: control._settings.hudSpeedSwap
+                    }
+                    FactCheckBoxSlider {
+                        id:altTape
                         visible: hudGroup.showFull
                         Layout.fillWidth: true
                         text: fact.label
                         fact: control._settings.hudAltitude
+                    }
+                    FactCheckBoxSlider {
+                        visible: hudGroup.showFull && altTape.checked
+                        Layout.fillWidth: true
+                        text: fact.label
+                        fact: control._settings.hudAltitudeSwap
                     }
                     FactCheckBoxSlider {
                         visible: hudGroup.showFull
@@ -454,6 +468,11 @@ Item {
                         fact: control._settings.hudLevel
                     }
 
+                    LabelledFactValueSlider {
+                        fact: control._settings.hudHorMargins
+                        visible: hudGroup.showFull
+                    }
+
                     component LabelledFactValueSlider: RowLayout {
                         Layout.fillWidth: true
                         required property var fact
@@ -465,7 +484,7 @@ Item {
                             from: fact.min
                             to: fact.max
                             value: fact.value
-                            onValueChanged: fact.value = value
+                            onValueChanged: {console.log(value);fact.value = value}
                             stepSize: fact.increment
                         }
                     }
