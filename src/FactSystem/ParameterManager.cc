@@ -76,6 +76,11 @@ ParameterManager::ParameterManager(Vehicle *vehicle)
     _paramRequestListTimer.setInterval(QGC::runningUnitTests() ? kTestInitialRequestIntervalMs : kParamRequestListTimeoutMs);
     (void) connect(&_paramRequestListTimer, &QTimer::timeout, this, &ParameterManager::_paramRequestListTimeout);
 
+    //FoxFour part
+    _onboardParamTimer.setSingleShot(true);
+    _onboardParamTimer.setInterval(kOnboardParamRequestIntervalMs);
+    (void) connect(&_onboardParamTimer, &QTimer::timeout, this, &ParameterManager::_onboardParamTimeout);
+
     _waitingParamTimeoutTimer.setSingleShot(true);
     _waitingParamTimeoutTimer.setInterval(QGC::runningUnitTests() ? 500 : 3000);
     if (!_logReplay) {
@@ -114,7 +119,13 @@ void ParameterManager::_updateProgressBar()
 
 void ParameterManager::mavlinkMessageReceived(const mavlink_message_t &message)
 {
-        // FoxFourFIXME: we are not using FTP as this way updating parameters from other components other than autopilot is not happening
+    //FoxFour part
+    if (message.msgid == MAVLINK_MSG_ID_HEARTBEAT) {
+        _handleOnboardComputerHeartbeat(message);
+    }
+
+    // While the autopilot parameters load over FTP, ignore the PARAM_VALUEs the autopilot streams on its own.
+    // Parameters of other components are requested once the FTP download has finished.
     if (_tryftp && (message.compid == MAV_COMP_ID_AUTOPILOT1) && !_initialLoadComplete)
         return;
 
@@ -186,7 +197,16 @@ void ParameterManager::_handleParamValue(int componentId, const QString &paramet
         }
     }
 
-    _waitingParamTimeoutTimer.stop();
+    //FoxFour part
+    // Only a value we are waiting for (first value of a new component, or a missing index) restarts the re-request
+    // timer. Otherwise periodic reads of single parameters, faster than the timer interval, keep restarting it and
+    // missing parameters of a component that answered after the initial load are never re-requested.
+    const bool awaitedValue = !_waitingReadParamIndexMap.contains(componentId) ||
+                              _waitingReadParamIndexMap[componentId].contains(parameterIndex);
+    const bool restartWaitingTimer = awaitedValue || !_waitingParamTimeoutTimer.isActive();
+    if (restartWaitingTimer) {
+        _waitingParamTimeoutTimer.stop();
+    }
 
     // Update our total parameter counts
     if (!_paramCountMap.contains(componentId)) {
@@ -203,6 +223,11 @@ void ParameterManager::_handleParamValue(int componentId, const QString &paramet
         }
 
         qCDebug(ParameterManagerLog) << _logVehiclePrefix(componentId) << "Seeing component for first time - paramcount:" << parameterCount;
+    }
+
+    //FoxFour part: from now on the waiting list of this onboard computer holds the initial load
+    if (_onboardParamRequests.contains(static_cast<uint8_t>(componentId))) {
+        _onboardParamRequests[static_cast<uint8_t>(componentId)].holdsInitialLoad = false;
     }
 
     if (!_waitingReadParamIndexMap[componentId].contains(parameterIndex)) {
@@ -230,12 +255,16 @@ void ParameterManager::_handleParamValue(int componentId, const QString &paramet
     const int totalWaitingParamCount = readWaitingParamCount;
     if (totalWaitingParamCount) {
         // More params to wait for, restart timer
-        _waitingParamTimeoutTimer.start();
+        if (restartWaitingTimer) {
+            _waitingParamTimeoutTimer.start();
+        }
         qCDebug(ParameterManagerVerbose1Log) << _logVehiclePrefix(-1) << "Restarting _waitingParamTimeoutTimer: totalWaitingParamCount:" << totalWaitingParamCount;
     } else if (!_mapCompId2FactMap.contains(_vehicle->defaultComponentId())) {
         // Still waiting for parameters from default component
         qCDebug(ParameterManagerLog) << _logVehiclePrefix(-1) << "Restarting _waitingParamTimeoutTimer (still waiting for default component params)";
-        _waitingParamTimeoutTimer.start();
+        if (restartWaitingTimer) {
+            _waitingParamTimeoutTimer.start();
+        }
     } else {
         qCDebug(ParameterManagerVerbose1Log) << _logVehiclePrefix(-1) << "Not restarting _waitingParamTimeoutTimer (all requests satisfied)";
     }
@@ -549,16 +578,26 @@ void ParameterManager::_ftpDownloadComplete(const QString &fileName, const QStri
     bool continueWithDefaultParameterdownload = true;
     bool immediateRetry = false;
 
+    _ftpParamDownloadActive = false;
     (void) disconnect(_vehicle->ftpManager(), &FTPManager::downloadComplete, this, &ParameterManager::_ftpDownloadComplete);
     (void) disconnect(_vehicle->ftpManager(), &FTPManager::commandProgress, this, &ParameterManager::_ftpDownloadProgress);
 
     if (errorMsg.isEmpty()) {
         qCDebug(ParameterManagerLog) << "ParameterManager::_ftpDownloadComplete : Parameter file received:" << fileName;
+        //FoxFour part: ask the onboard computers first, so that parsing does not complete the initial load without them
+        _ftpParamLoadDone = true;
+        _requestOnboardComputerParams();
         if (_parseParamFile(fileName)) {
             qCDebug(ParameterManagerLog) << "ParameterManager::_ftpDownloadComplete : Parsed!";
             return;
         } else {
             qCDebug(ParameterManagerLog) << "ParameterManager::_ftpDownloadComplete : Error in parameter file";
+            //FoxFour part: the conventional download below asks every component, nothing to hold for
+            _ftpParamLoadDone = false;
+            _onboardParamTimer.stop();
+            for (auto it = _onboardParamRequests.begin(); it != _onboardParamRequests.end(); ++it) {
+                it->holdsInitialLoad = false;
+            }
             /* This should not happen... */
         }
     } else if (errorMsg.contains("File Not Found")) {
@@ -570,6 +609,9 @@ void ParameterManager::_ftpDownloadComplete(const QString &fileName, const QStri
         qCDebug(ParameterManagerLog) << "ParameterManager-ftp progress too slow - Start Conventional Parameter Download";
     } else if (_initialRequestRetryCount == 1) {
         qCDebug(ParameterManagerLog) << "ParameterManager-ftp: Too many retries - Start Conventional Parameter Download";
+    } else if (_disableAllRetries) {
+        //FoxFour part: an FTP retry depends on _paramRequestListTimeout, which does nothing when retries are disabled
+        qCDebug(ParameterManagerLog) << "ParameterManager-ftp: Retries disabled - Start Conventional Parameter Download";
     } else {
         qCDebug(ParameterManagerLog) << "ParameterManager-ftp Retry:" << _initialRequestRetryCount;
         continueWithDefaultParameterdownload = false;
@@ -582,7 +624,10 @@ void ParameterManager::_ftpDownloadComplete(const QString &fileName, const QStri
          * the parameter download via ftp. If we received this without retry, then we
          * can immediately response with the conventional parameter download request, because
          * we have no indication of communication link congestion.*/
-        if (immediateRetry) {
+        if (_disableAllRetries) {
+            //FoxFour part: request now, the timer would not send anything with retries disabled
+            _startParameterDownload(MAV_COMP_ID_ALL);
+        } else if (immediateRetry) {
             _paramRequestListTimeout();
         } else {
             _paramRequestListTimer.start();
@@ -599,6 +644,116 @@ void ParameterManager::_ftpDownloadProgress(float progress)
     if (progress > 0.001) {
         _paramRequestListTimer.stop();
     }
+}
+
+//FoxFour part
+/// Sends PARAM_REQUEST_LIST to one component (or MAV_COMP_ID_ALL) and resets the index wait lists of
+/// the components that will answer.
+void ParameterManager::_sendParamRequestList(uint8_t componentId)
+{
+    const SharedLinkInterfacePtr sharedLink = _vehicle->vehicleLinkManager()->primaryLink().lock();
+    if (!sharedLink) {
+        return;
+    }
+
+    // Reset index wait lists
+    for (int cid: _paramCountMap.keys()) {
+        if ((componentId != MAV_COMP_ID_ALL) && (componentId != cid)) {
+            continue;
+        }
+        for (int waitingIndex = 0; waitingIndex < _paramCountMap[cid]; waitingIndex++) {
+            // This will add a new waiting index if needed and set the retry count for that index to 0
+            _waitingReadParamIndexMap[cid][waitingIndex] = 0;
+        }
+    }
+
+    mavlink_message_t msg{};
+    mavlink_msg_param_request_list_pack_chan(MAVLinkProtocol::instance()->getSystemId(),
+                                             MAVLinkProtocol::getComponentId(),
+                                             sharedLink->mavlinkChannel(),
+                                             &msg,
+                                             _vehicle->id(),
+                                             componentId);
+    (void) _vehicle->sendMessageOnLinkThreadSafe(sharedLink.get(), msg);
+    qCDebug(ParameterManagerLog) << _logVehiclePrefix(-1) << "Sent PARAM_REQUEST_LIST to component" << componentId;
+}
+
+/// Remembers onboard computers of this vehicle. Once the autopilot parameters came over FTP, asks a newly seen
+/// onboard computer, or one that has not answered yet, for its parameters.
+void ParameterManager::_handleOnboardComputerHeartbeat(const mavlink_message_t &message)
+{
+    if ((message.sysid != _vehicle->id()) ||
+            (message.compid < MAV_COMP_ID_ONBOARD_COMPUTER) || (message.compid > MAV_COMP_ID_ONBOARD_COMPUTER4)) {
+        return;
+    }
+
+    OnboardParamRequest_t &request = _onboardParamRequests[message.compid];
+    if (!_ftpParamLoadDone || _paramCountMap.contains(message.compid)) {
+        return;
+    }
+    if (request.requestCount >= kMaxOnboardParamRequests) {
+        return;
+    }
+    if (request.sinceLastRequest.isValid() && (request.sinceLastRequest.elapsed() < kOnboardParamRequestIntervalMs)) {
+        return;
+    }
+
+    request.requestCount++;
+    request.sinceLastRequest.start();
+    qCDebug(ParameterManagerLog) << _logVehiclePrefix(message.compid) << "Requesting onboard computer parameters, attempt" << request.requestCount;
+    _sendParamRequestList(message.compid);
+}
+
+/// Called after the autopilot parameters came over FTP: asks every onboard computer heard so far for its parameters
+void ParameterManager::_requestOnboardComputerParams()
+{
+    for (auto it = _onboardParamRequests.begin(); it != _onboardParamRequests.end(); ++it) {
+        it->requestCount = 1;
+        it->sinceLastRequest.start();
+        it->holdsInitialLoad = !_initialLoadComplete;
+        qCDebug(ParameterManagerLog) << _logVehiclePrefix(it.key()) << "Requesting onboard computer parameters after FTP load";
+        _sendParamRequestList(it.key());
+    }
+    if (_waitingForOnboardComputers()) {
+        _onboardParamTimer.start();
+    }
+}
+
+/// Re-requests onboard computers that hold the initial load and have not answered yet. After
+/// kMaxOnboardParamRequests requests a computer gives up, so a silent one cannot block the connection.
+void ParameterManager::_onboardParamTimeout()
+{
+    for (auto it = _onboardParamRequests.begin(); it != _onboardParamRequests.end(); ++it) {
+        if (!it->holdsInitialLoad) {
+            continue;
+        }
+        if (it->requestCount >= kMaxOnboardParamRequests) {
+            qCWarning(ParameterManagerLog) << _logVehiclePrefix(it.key()) << "Onboard computer did not answer PARAM_REQUEST_LIST, not waiting for it";
+            it->holdsInitialLoad = false;
+            continue;
+        }
+        it->requestCount++;
+        it->sinceLastRequest.start();
+        qCDebug(ParameterManagerLog) << _logVehiclePrefix(it.key()) << "Re-requesting onboard computer parameters, attempt" << it->requestCount;
+        _sendParamRequestList(it.key());
+    }
+
+    if (_waitingForOnboardComputers()) {
+        _onboardParamTimer.start();
+    } else {
+        _checkInitialLoadComplete();
+    }
+}
+
+/// true: an onboard computer was asked for its parameters and has not sent its first one yet
+bool ParameterManager::_waitingForOnboardComputers() const
+{
+    for (const OnboardParamRequest_t &request : _onboardParamRequests) {
+        if (request.holdsInitialLoad) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void ParameterManager::_resetHashCheck()
@@ -660,23 +815,36 @@ void ParameterManager::_startParameterDownload(uint8_t componentId)
     }
 
     if (_tryftp && ((componentId == MAV_COMP_ID_ALL) || (componentId == MAV_COMP_ID_AUTOPILOT1))) {
-        if (!_initialLoadComplete) {
-            _paramRequestListTimer.start();
+        //FoxFour part
+        // The FTP download runs on its own, like in Mission Planner: no PARAM_REQUEST_LIST and no retry timer
+        // alongside it. FTPManager times out and retries by itself and always reports back through
+        // _ftpDownloadComplete, which then loads onboard computer parameters or falls back to PARAM_REQUEST_LIST.
+        if (_ftpParamDownloadActive) {
+            qCDebug(ParameterManagerLog) << _logVehiclePrefix(-1) << "FTP parameter download already running";
+            return;
         }
+
         FTPManager *const ftpManager = _vehicle->ftpManager();
         (void) connect(ftpManager, &FTPManager::downloadComplete, this, &ParameterManager::_ftpDownloadComplete);
         _waitingParamTimeoutTimer.stop();
-        if (ftpManager->download(componentId,
+        if (ftpManager->download(MAV_COMP_ID_AUTOPILOT1,
                                  QStringLiteral("@PARAM/param.pck?withdefaults=1"),
                                  QStandardPaths::writableLocation(QStandardPaths::TempLocation),
                                  QStringLiteral("param.pck"),
                                  false /* No filesize check */)) {
+            _ftpParamDownloadActive = true;
             (void) connect(ftpManager, &FTPManager::commandProgress, this, &ParameterManager::_ftpDownloadProgress);
-        } else {
-            qCWarning(ParameterManagerLog) << "ParameterManager::_startParameterDownload FTPManager::download returned failure";
-            (void) disconnect(ftpManager, &FTPManager::downloadComplete, this, &ParameterManager::_ftpDownloadComplete);
+            qCDebug(ParameterManagerLog) << _logVehiclePrefix(-1) << "Started FTP parameter download";
+            return;
         }
-    } else if (_vehicle->px4Firmware() && !_initialLoadComplete && !_hashCheckDone) {
+
+        // FTPManager is busy with another transfer: load the parameters the conventional way
+        qCWarning(ParameterManagerLog) << "ParameterManager::_startParameterDownload FTPManager::download returned failure - using PARAM_REQUEST_LIST";
+        (void) disconnect(ftpManager, &FTPManager::downloadComplete, this, &ParameterManager::_ftpDownloadComplete);
+        _tryftp = false;
+    }
+
+    if (_vehicle->px4Firmware() && !_initialLoadComplete && !_hashCheckDone) {
         // PX4: Try _HASH_CHECK first to see if we can load from cache without a full parameter stream
         _cacheOnlyHashCheck = false;
         _hashCheckTimer.start();
@@ -686,34 +854,11 @@ void ParameterManager::_startParameterDownload(uint8_t componentId)
             : componentId;
         _requestHashCheck(hashCheckCompId);
     }
-    if (!(_tryftp && componentId == MAV_COMP_ID_AUTOPILOT1))
-        {
-            qCDebug(ParameterManagerLog) << "Resetting indices";
-        if (!_initialLoadComplete) {
-            _paramRequestListTimer.start();
-        }
 
-        // Reset index wait lists
-        for (int cid: _paramCountMap.keys()) {
-            // Add/Update all indices to the wait list, parameter index is 0-based
-            if ((componentId != MAV_COMP_ID_ALL && componentId != cid) || (componentId == MAV_COMP_ID_ALL && cid == MAV_COMP_ID_AUTOPILOT1 && _tryftp)) {
-                continue;
-            }
-            for (int waitingIndex = 0; waitingIndex < _paramCountMap[cid]; waitingIndex++) {
-                // This will add a new waiting index if needed and set the retry count for that index to 0
-                _waitingReadParamIndexMap[cid][waitingIndex] = 0;
-            }
-        }
-
-        mavlink_message_t msg{};
-        mavlink_msg_param_request_list_pack_chan(MAVLinkProtocol::instance()->getSystemId(),
-                                                 MAVLinkProtocol::getComponentId(),
-                                                 sharedLink->mavlinkChannel(),
-                                                 &msg,
-                                                 _vehicle->id(),
-                                                 componentId);
-        (void) _vehicle->sendMessageOnLinkThreadSafe(sharedLink.get(), msg);
+    if (!_initialLoadComplete) {
+        _paramRequestListTimer.start();
     }
+    _sendParamRequestList(componentId);
 
     const QString what = (componentId == MAV_COMP_ID_ALL) ? "MAV_COMP_ID_ALL" : QString::number(componentId);
     qCDebug(ParameterManagerLog) << _logVehiclePrefix(-1) << "Request to refresh all parameters for component ID:" << what;
@@ -1329,6 +1474,12 @@ void ParameterManager::_checkInitialLoadComplete()
         }
     }
 
+    //FoxFour part
+    if (_waitingForOnboardComputers()) {
+        // Onboard computers were asked for their parameters and have not answered yet
+        return;
+    }
+
     if (!_mapCompId2FactMap.contains(_vehicle->defaultComponentId())) {
         // No default component params yet, not done yet
         return;
@@ -1413,6 +1564,13 @@ void ParameterManager::_paramRequestListTimeout()
         _vehicle->autopilotPlugin()->parametersReadyPreChecks();
         emit parametersReadyChanged(true);
         emit missingParametersChanged(_missingParameters);
+        return;
+    }
+
+    //FoxFour part
+    if (_ftpParamDownloadActive) {
+        // The FTP download reports back on its own, see _ftpDownloadComplete
+        qCDebug(ParameterManagerLog) << _logVehiclePrefix(-1) << "_paramRequestListTimeout: FTP parameter download still running";
         return;
     }
 

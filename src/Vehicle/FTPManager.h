@@ -117,6 +117,7 @@ private:
         QFile                   file;
         int                     retryCount;
         bool                    checksize;
+        bool                    noSessionsResetDone;    ///< true: already reset sessions once after a kErrNoSessionsAvailable Nak
 
         bool inProgress() const { return fileSize > 0; }
 
@@ -126,6 +127,7 @@ private:
             bytesWritten    = 0;
             retryCount      = 0;
             fileSize        = 0;
+            noSessionsResetDone = false;
             fullPathOnVehicle.clear();
             fileName.clear();
             rgMissingData.clear();
@@ -198,6 +200,9 @@ private:
     void    _mavlinkMessageReceived     (const mavlink_message_t& message);
     void    _startStateMachine          (void);
     void    _advanceStateMachine        (void);
+    void    _initialResetSessionsBegin  (void);
+    void    _initialResetSessionsAckOrNak(const MavlinkFTP::Request* ackOrNak);
+    void    _initialResetSessionsTimeout(void);
     void    _listDirectoryBegin         (void);
     void    _listDirectoryAckOrNak      (const MavlinkFTP::Request* ackOrNak);
     void    _listDirectoryTimeout       (void);
@@ -262,6 +267,7 @@ private:
 
     static const int _ackOrNakTimeoutMsecs  = 1000;
     static const int _maxRetry              = 3;
+    static const int _maxOpenFileRetry      = 5;    ///< OpenFileRO retries, the first response can be slow on busy or routed links
 
 public:
     /// Ack timeout used in unit tests (much shorter for faster tests)
