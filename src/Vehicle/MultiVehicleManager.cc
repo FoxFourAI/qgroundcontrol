@@ -104,7 +104,7 @@ void MultiVehicleManager::_vehicleHeartbeatInfo(LinkInterface* link, int vehicle
         return;
     //FoxFour part
     case MAV_TYPE_ONBOARD_CONTROLLER:
-        if (!directVGMEnable && ++_foreignHeartBeatsCount < _heartbeatsCountForVGMDirect) {
+        if (!directVGMEnable && (++_foreignHeartBeatsCount < _heartbeatsCountForVGMDirect)) {
             return;
         }
         break;
