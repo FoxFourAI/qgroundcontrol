@@ -74,5 +74,9 @@ private:
     QList<int> _ignoreVehicleIds;                   ///< List of vehicle id for which we ignore further communication
     bool _initialized = false;
 
+    //FoxFour part
+    int _foreignHeartBeatsCount =0;
+    const int _heartbeatsCountForVGMDirect = 5;
+
     static constexpr int kGCSHeartbeatRateMSecs = 1000;  ///< Heartbeat rate
 };

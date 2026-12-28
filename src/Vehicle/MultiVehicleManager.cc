@@ -104,7 +104,7 @@ void MultiVehicleManager::_vehicleHeartbeatInfo(LinkInterface* link, int vehicle
         return;
     //FoxFour part
     case MAV_TYPE_ONBOARD_CONTROLLER:
-        if (!directVGMEnable) {
+        if (!directVGMEnable && (++_foreignHeartBeatsCount < _heartbeatsCountForVGMDirect)) {
             return;
         }
         break;
@@ -112,7 +112,8 @@ void MultiVehicleManager::_vehicleHeartbeatInfo(LinkInterface* link, int vehicle
         break;
     }
 
-    if ((_vehicles->count() > 0) && !QGCCorePlugin::instance()->options()->multiVehicleEnabled()) {
+    //FoxFour part
+    if ((_vehicles->count() > 0) && (!QGCCorePlugin::instance()->options()->multiVehicleEnabled() || directVGMEnable)) {
         return;
     }
 
@@ -131,6 +132,7 @@ void MultiVehicleManager::_vehicleHeartbeatInfo(LinkInterface* link, int vehicle
         QGC::showAppMessage(tr("Warning: A vehicle is using the same system id as %1: %2").arg(QCoreApplication::applicationName()).arg(vehicleId));
     }
 
+    _foreignHeartBeatsCount = 0;
     Vehicle *const vehicle = new Vehicle(link, vehicleId, componentId, (MAV_AUTOPILOT)vehicleFirmwareType, (MAV_TYPE)vehicleType, this);
     (void) connect(vehicle->vehicleLinkManager(), &VehicleLinkManager::allLinksRemoved, this, &MultiVehicleManager::_deleteVehiclePhase1);
     (void) connect(vehicle->parameterManager(), &ParameterManager::parametersReadyChanged, this, &MultiVehicleManager::_vehicleParametersReadyChanged);
