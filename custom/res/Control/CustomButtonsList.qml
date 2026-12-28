@@ -227,8 +227,8 @@ Rectangle {
                                             Layout.fillWidth: true
                                             label: qsTr("Servo number")
                                             model: 31
-                                            currentIndex: deleg.btn.servoIndex - 1
-                                            onActivated: (index) => deleg.btn.servoIndex = index + 1
+                                            currentIndex: deleg.btn.servoIndex
+                                            onActivated: (index) => deleg.btn.servoIndex = index
                                         }
 
                                         RowLayout {
