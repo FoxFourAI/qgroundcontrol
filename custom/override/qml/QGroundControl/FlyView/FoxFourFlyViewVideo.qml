@@ -319,7 +319,7 @@ Item {
         anchors.top: parent.top
         anchors.topMargin: videoStreaming.anchors.topMargin + 12
         anchors.right: parent.right
-        anchors.rightMargin: 14
+        anchors.rightMargin: 185
         radius: 6
         color: (_snapshotCtrl && _snapshotCtrl.frozen)
                    ? Qt.rgba(0.85, 0.22, 0.05, 0.90)
@@ -376,9 +376,9 @@ Item {
         visible: pipState.state === pipState.fullState && _snapshotCtrl && _snapshotCtrl.confirmVisible
         z: 26
         anchors.right: parent.right
-        anchors.rightMargin: 14
+        anchors.rightMargin: 185
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 18
+        anchors.bottomMargin: 96
         width: 204
         height: 226
         radius: 8
