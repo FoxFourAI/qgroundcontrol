@@ -485,7 +485,7 @@ void SnapshotController::_onReadyRead()
                 _frozen = false;
                 _ageTimer.stop();
                 emit stateChanged();
-                _setStatus(tr("Target received — LightFC catching up to live frame..."));
+                _setStatus(tr("Target received — tracker catching up to live frame..."));
             }
         }
     }
