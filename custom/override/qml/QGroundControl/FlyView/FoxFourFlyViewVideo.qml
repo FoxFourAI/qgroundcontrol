@@ -13,6 +13,7 @@ Item {
     property bool toolbarVisible: !QGroundControl.videoManager.fullScreen
     property var statusGrid: null
     readonly property var _snapshotCtrl: QGroundControl.corePlugin.snapshotController
+    readonly property var _assistantCtrl: QGroundControl.corePlugin.assistantLinkController
     PipState {
         id:         videoPipState
         pipView:    _root.pipView
@@ -410,6 +411,240 @@ Item {
                 font.bold: true
                 font.pointSize: ScreenTools.smallFontPointSize
             }
+        }
+    }
+
+    //-- Compact Foxfour Assistant Telemetry Link Button (confirmed green only on server HTTP 200 ACK)
+    Rectangle {
+        id: assistantActionButton
+        visible: pipState.state === pipState.fullState && _assistantCtrl
+        z: 26
+        anchors.top: snapshotActionButton.bottom
+        anchors.topMargin: 6
+        anchors.right: snapshotActionButton.right
+        radius: 6
+        color: (_assistantCtrl && _assistantCtrl.confirmed)
+                   ? Qt.rgba(0.06, 0.24, 0.14, 0.88)
+                   : (_assistantCtrl && (_assistantCtrl.state === "rejected" || _assistantCtrl.state === "error"))
+                         ? Qt.rgba(0.38, 0.10, 0.10, 0.88)
+                         : Qt.rgba(0.08, 0.10, 0.12, 0.80)
+        border.color: (_assistantCtrl && _assistantCtrl.confirmed)
+                          ? "#22c55e"
+                          : (_assistantCtrl && _assistantCtrl.state === "connecting")
+                                ? "#f59e0b"
+                                : (_assistantCtrl && (_assistantCtrl.state === "rejected" || _assistantCtrl.state === "error"))
+                                      ? "#ef4444"
+                                      : "#64748b"
+        border.width: 1
+        width: assistantRow.implicitWidth + 18
+        height: snapshotActionButton.height
+
+        Row {
+            id: assistantRow
+            anchors.centerIn: parent
+            spacing: 6
+
+            Rectangle {
+                width: 8
+                height: 8
+                radius: 4
+                anchors.verticalCenter: parent.verticalCenter
+                color: {
+                    if (!_assistantCtrl || !_assistantCtrl.enabled) return "#64748b"
+                    if (_assistantCtrl.confirmed) return "#22c55e"
+                    if (_assistantCtrl.state === "connecting") return "#f59e0b"
+                    return "#ef4444"
+                }
+            }
+
+            QGCLabel {
+                anchors.verticalCenter: parent.verticalCenter
+                color: "white"
+                font.bold: true
+                font.pointSize: ScreenTools.smallFontPointSize
+                text: {
+                    if (!_assistantCtrl || !_assistantCtrl.enabled) return qsTr("Assistant")
+                    if (_assistantCtrl.confirmed) return qsTr("Assistant LIVE")
+                    if (_assistantCtrl.state === "connecting") return qsTr("Assistant...")
+                    if (_assistantCtrl.state === "rejected") return qsTr("Assistant FULL")
+                    return qsTr("Assistant ERR")
+                }
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                if (!_assistantCtrl) return
+                if (_assistantCtrl.enabled) {
+                    assistantStopDialog.visible = true
+                } else {
+                    _assistantCtrl.enabled = true
+                }
+            }
+        }
+    }
+
+    //-- Confirmation dialog before disabling active Assistant forwarding (prevents accidental taps)
+    Rectangle {
+        id: assistantStopDialog
+        visible: false
+        z: 40
+        anchors.fill: parent
+        color: Qt.rgba(0.0, 0.0, 0.0, 0.55)
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: assistantStopDialog.visible = false
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: 340
+            height: stopDialogCol.implicitHeight + 32
+            radius: 10
+            color: Qt.rgba(0.07, 0.09, 0.12, 0.96)
+            border.color: "#475569"
+            border.width: 1
+
+            MouseArea { anchors.fill: parent }
+
+            Column {
+                id: stopDialogCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: 18
+                spacing: 12
+
+                QGCLabel {
+                    width: parent.width
+                    color: "white"
+                    font.bold: true
+                    text: qsTr("Stop Foxfour Assistant?")
+                }
+
+                QGCLabel {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    color: "#cbd5e1"
+                    font.pointSize: ScreenTools.smallFontPointSize
+                    text: _assistantCtrl
+                              ? qsTr("Disabling will stop forwarding live telemetry for session %1.").arg(_assistantCtrl.sessionId)
+                              : qsTr("Disabling will stop forwarding live telemetry.")
+                }
+
+                Row {
+                    anchors.right: parent.right
+                    spacing: 10
+
+                    Rectangle {
+                        width: keepLbl.implicitWidth + 24
+                        height: keepLbl.implicitHeight + 14
+                        radius: 6
+                        color: Qt.rgba(0.16, 0.20, 0.26, 0.95)
+                        border.color: "#64748b"
+                        border.width: 1
+                        QGCLabel {
+                            id: keepLbl
+                            anchors.centerIn: parent
+                            color: "white"
+                            font.bold: true
+                            font.pointSize: ScreenTools.smallFontPointSize
+                            text: qsTr("Keep Running")
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: assistantStopDialog.visible = false
+                        }
+                    }
+
+                    Rectangle {
+                        width: stopLbl.implicitWidth + 24
+                        height: stopLbl.implicitHeight + 14
+                        radius: 6
+                        color: Qt.rgba(0.75, 0.14, 0.16, 0.95)
+                        border.color: "#f87171"
+                        border.width: 1
+                        QGCLabel {
+                            id: stopLbl
+                            anchors.centerIn: parent
+                            color: "white"
+                            font.bold: true
+                            font.pointSize: ScreenTools.smallFontPointSize
+                            text: qsTr("Stop Forwarding")
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                assistantStopDialog.visible = false
+                                if (_assistantCtrl) _assistantCtrl.enabled = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    //-- Direct clickable Live Session URL pill (1-click opens & copies /live/<sess-id> when confirmed green)
+    Rectangle {
+        id: assistantUrlPill
+        visible: pipState.state === pipState.fullState && _assistantCtrl && _assistantCtrl.confirmed && _assistantCtrl.liveUrl.length > 0
+        z: 26
+        anchors.top: assistantActionButton.bottom
+        anchors.topMargin: 5
+        anchors.right: snapshotActionButton.right
+        radius: 6
+        color: Qt.rgba(0.05, 0.14, 0.10, 0.90)
+        border.color: "#22c55e"
+        border.width: 1
+        width: assistantUrlLbl.implicitWidth + 18
+        height: assistantUrlLbl.implicitHeight + 10
+
+        QGCLabel {
+            id: assistantUrlLbl
+            anchors.centerIn: parent
+            color: "#86efac"
+            font.pointSize: ScreenTools.smallFontPointSize * 0.92
+            text: _assistantCtrl ? ("↗ " + _assistantCtrl.liveUrl) : ""
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                if (_assistantCtrl) _assistantCtrl.openLiveUrl()
+            }
+        }
+    }
+
+    //-- Explicit Assistant rejection / error reason banner (only shown when server rejects or fails)
+    Rectangle {
+        visible: pipState.state === pipState.fullState && _assistantCtrl && _assistantCtrl.enabled
+                 && (_assistantCtrl.state === "rejected" || _assistantCtrl.state === "error")
+        z: 26
+        anchors.top: assistantActionButton.bottom
+        anchors.topMargin: 6
+        anchors.right: snapshotActionButton.right
+        radius: 6
+        color: Qt.rgba(0.18, 0.05, 0.06, 0.92)
+        border.color: "#ef4444"
+        border.width: 1
+        width: Math.min(420, assistantErrLbl.implicitWidth + 20)
+        height: assistantErrLbl.implicitHeight + 12
+
+        QGCLabel {
+            id: assistantErrLbl
+            anchors.centerIn: parent
+            width: parent.width - 16
+            wrapMode: Text.WordWrap
+            color: "#fecaca"
+            font.pointSize: ScreenTools.smallFontPointSize
+            text: _assistantCtrl ? _assistantCtrl.statusText : ""
         }
     }
 

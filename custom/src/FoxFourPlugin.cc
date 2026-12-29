@@ -30,6 +30,7 @@ FoxFourPlugin::FoxFourPlugin(QObject* parent) : QGCCorePlugin(parent)
     _missionTileController = new MissionTileController(this);
     _videoSourceManager = new VideoSourceManager(this);
     _snapshotController = new SnapshotController(this);
+    _assistantLinkController = new AssistantLinkController(this);
     _version = QString(QGC_CUSTOM_VERSION);
     _showAdvancedUI = true;
     (void) connect(this, &FoxFourPlugin::showAdvancedUIChanged, this, &FoxFourPlugin::_advancedChanged);
