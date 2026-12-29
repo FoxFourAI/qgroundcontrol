@@ -13,7 +13,6 @@ Item {
     property bool toolbarVisible: !QGroundControl.videoManager.fullScreen
     property var statusGrid: null
     readonly property var _snapshotCtrl: QGroundControl.corePlugin.snapshotController
-    property int _snapshotBoxSize: 64
     PipState {
         id:         videoPipState
         pipView:    _root.pipView
@@ -194,7 +193,7 @@ Item {
             property real _startY: 0
             property real _curX: width / 2
             property real _curY: height / 2
-            readonly property real _dragThreshold: 12
+            readonly property real _dragThreshold: 6
 
             function _submitRect(px0, py0, px1, py1) {
                 var pw = snapshotImage.paintedWidth
@@ -232,21 +231,15 @@ Item {
                 }
             }
 
-            onWheel: (wheel) => {
-                _root._snapshotBoxSize = Math.max(16, Math.min(320, _root._snapshotBoxSize + Math.round(wheel.angleDelta.y * 0.1)))
-            }
-
             onReleased: (mouse) => {
                 if (_dragging) {
                     _submitRect(_startX, _startY, mouse.x, mouse.y)
-                } else {
-                    _submitRect(mouse.x, mouse.y, mouse.x + _root._snapshotBoxSize, mouse.y + _root._snapshotBoxSize)
                 }
                 _dragging = false
             }
         }
 
-        // Drag-box preview
+        // Drawn selection box preview (shown only while dragging)
         Rectangle {
             visible: snapshotMouseArea._dragging
             color: Qt.rgba(0.05, 0.98, 0.01, 0.15)
@@ -256,18 +249,6 @@ Item {
             y: Math.min(snapshotMouseArea._startY, snapshotMouseArea._curY)
             width: Math.abs(snapshotMouseArea._curX - snapshotMouseArea._startX)
             height: Math.abs(snapshotMouseArea._curY - snapshotMouseArea._startY)
-        }
-
-        // Hover cursor target box anchored at top-left of cursor (matches drag origin)
-        Rectangle {
-            visible: snapshotMouseArea.containsMouse && !snapshotMouseArea._dragging
-            color: "transparent"
-            border.color: "#0bfc03"
-            border.width: 3
-            width: _root._snapshotBoxSize
-            height: _root._snapshotBoxSize
-            x: snapshotMouseArea._curX
-            y: snapshotMouseArea._curY
         }
     }
 
@@ -298,7 +279,7 @@ Item {
                 text: {
                     if (!_snapshotCtrl) return ""
                     if (_snapshotCtrl.frozen) {
-                        return qsTr("FROZEN SNAPSHOT · %1s ago · %2 KB (Q%3) · Click/drag target · Esc")
+                        return qsTr("FROZEN SNAPSHOT · %1s ago · %2 KB (Q%3) · Draw box around target · Esc")
                             .arg(_snapshotCtrl.snapshotAgeSec.toFixed(1))
                             .arg(_snapshotCtrl.snapshotSizeKb)
                             .arg(_snapshotCtrl.snapshotQuality)
