@@ -240,8 +240,7 @@ Item {
                 if (_dragging) {
                     _submitRect(_startX, _startY, mouse.x, mouse.y)
                 } else {
-                    var half = _root._snapshotBoxSize / 2
-                    _submitRect(mouse.x - half, mouse.y - half, mouse.x + half, mouse.y + half)
+                    _submitRect(mouse.x, mouse.y, mouse.x + _root._snapshotBoxSize, mouse.y + _root._snapshotBoxSize)
                 }
                 _dragging = false
             }
@@ -259,7 +258,7 @@ Item {
             height: Math.abs(snapshotMouseArea._curY - snapshotMouseArea._startY)
         }
 
-        // Hover cursor target box (scroll wheel resizes)
+        // Hover cursor target box anchored at top-left of cursor (matches drag origin)
         Rectangle {
             visible: snapshotMouseArea.containsMouse && !snapshotMouseArea._dragging
             color: "transparent"
@@ -267,8 +266,8 @@ Item {
             border.width: 3
             width: _root._snapshotBoxSize
             height: _root._snapshotBoxSize
-            x: snapshotMouseArea._curX - width / 2
-            y: snapshotMouseArea._curY - height / 2
+            x: snapshotMouseArea._curX
+            y: snapshotMouseArea._curY
         }
     }
 
