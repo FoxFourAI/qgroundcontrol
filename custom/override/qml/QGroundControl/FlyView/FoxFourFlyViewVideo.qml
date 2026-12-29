@@ -159,6 +159,8 @@ Item {
     }
 
     //-- Frozen High-Quality Snapshot Overlay (degraded-link target selection)
+    //-- Consolidated with live FoxFour tracking UX: drag = local zoom-to-region,
+    //-- wheel = resize tracking box, left-click = lock target, right-click = reset zoom.
     Item {
         id: snapshotOverlay
         anchors.fill: parent
@@ -166,89 +168,193 @@ Item {
         visible: pipState.state === pipState.fullState && _snapshotCtrl && _snapshotCtrl.frozen
         z: 20
 
+        // Local normalized zoom viewport [0..1] (0,0,1,1 = full frame)
+        property real _cropX: 0.0
+        property real _cropY: 0.0
+        property real _cropW: 1.0
+        property real _cropH: 1.0
+        readonly property real _zoomFactor: 1.0 / Math.max(0.125, _cropW)
+        readonly property bool _isZoomed: _cropW < 0.999
+
+        readonly property real _imgAspect: (snapshotImage.implicitWidth > 0 && snapshotImage.implicitHeight > 0)
+                                               ? (snapshotImage.implicitWidth / snapshotImage.implicitHeight)
+                                               : (4.0 / 3.0)
+        readonly property real _vpW: Math.min(width, height * _imgAspect)
+        readonly property real _vpH: _vpW / _imgAspect
+        readonly property real _vpX: (width - _vpW) / 2
+        readonly property real _vpY: (height - _vpH) / 2
+
+        function resetZoom() {
+            _cropX = 0.0
+            _cropY = 0.0
+            _cropW = 1.0
+            _cropH = 1.0
+        }
+
+        function screenToNormX(sx) {
+            if (_vpW <= 0) return 0.5
+            var vx = Math.max(0.0, Math.min(1.0, (sx - _vpX) / _vpW))
+            return Math.max(0.0, Math.min(1.0, _cropX + vx * _cropW))
+        }
+
+        function screenToNormY(sy) {
+            if (_vpH <= 0) return 0.5
+            var vy = Math.max(0.0, Math.min(1.0, (sy - _vpY) / _vpH))
+            return Math.max(0.0, Math.min(1.0, _cropY + vy * _cropH))
+        }
+
+        onVisibleChanged: {
+            if (visible) {
+                resetZoom()
+            }
+        }
+
+        Connections {
+            target: _snapshotCtrl
+            function onSnapshotSeqChanged() {
+                snapshotOverlay.resetZoom()
+            }
+        }
+
         Rectangle {
             anchors.fill: parent
             color: "black"
         }
 
-        Image {
-            id: snapshotImage
-            anchors.fill: parent
-            source: (_snapshotCtrl && _snapshotCtrl.snapshotSeq > 0)
-                        ? ("image://f4snapshot/snapshot?seq=" + _snapshotCtrl.snapshotSeq)
-                        : ""
-            fillMode: Image.PreserveAspectFit
-            cache: false
-            smooth: true
+        Item {
+            id: snapshotViewport
+            x: snapshotOverlay._vpX
+            y: snapshotOverlay._vpY
+            width: snapshotOverlay._vpW
+            height: snapshotOverlay._vpH
+            clip: true
+
+            Image {
+                id: snapshotImage
+                x: -snapshotOverlay._cropX * width
+                y: -snapshotOverlay._cropY * height
+                width: snapshotViewport.width / snapshotOverlay._cropW
+                height: snapshotViewport.height / snapshotOverlay._cropH
+                source: (_snapshotCtrl && _snapshotCtrl.snapshotSeq > 0)
+                            ? ("image://f4snapshot/snapshot?seq=" + _snapshotCtrl.snapshotSeq)
+                            : ""
+                fillMode: Image.Stretch
+                cache: false
+                smooth: snapshotOverlay._cropW > 0.65
+            }
         }
 
         MouseArea {
             id: snapshotMouseArea
             anchors.fill: parent
             hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.CrossCursor
 
-            property bool _dragging: false
+            property bool _pressedLeft: false
+            property bool _zooming: false
             property real _startX: 0
             property real _startY: 0
             property real _curX: width / 2
             property real _curY: height / 2
-            readonly property real _dragThreshold: 6
+            property real _trackSize: 48
+            readonly property real _dragThreshold: 10
 
-            function _submitRect(px0, py0, px1, py1) {
-                var pw = snapshotImage.paintedWidth
-                var ph = snapshotImage.paintedHeight
-                if (pw <= 0 || ph <= 0) {
+            function _applyZoomRegion(px0, py0, px1, py1) {
+                var nx0 = snapshotOverlay.screenToNormX(Math.min(px0, px1))
+                var nx1 = snapshotOverlay.screenToNormX(Math.max(px0, px1))
+                var ny0 = snapshotOverlay.screenToNormY(Math.min(py0, py1))
+                var ny1 = snapshotOverlay.screenToNormY(Math.max(py0, py1))
+                var dw = nx1 - nx0
+                var dh = ny1 - ny0
+                if (dw < 0.01 && dh < 0.01) {
                     return
                 }
-                var marginH = (snapshotImage.width - pw) / 2
-                var marginV = (snapshotImage.height - ph) / 2
-                var nx0 = Math.max(0.0, Math.min(1.0, (Math.min(px0, px1) - marginH) / pw))
-                var nx1 = Math.max(0.0, Math.min(1.0, (Math.max(px0, px1) - marginH) / pw))
-                var ny0 = Math.max(0.0, Math.min(1.0, (Math.min(py0, py1) - marginV) / ph))
-                var ny1 = Math.max(0.0, Math.min(1.0, (Math.max(py0, py1) - marginV) / ph))
+                // Preserve exact source aspect ratio by using equal normalized width & height crop
+                var side = Math.max(0.125, Math.min(1.0, Math.max(dw, dh)))
+                var cx = (nx0 + nx1) * 0.5
+                var cy = (ny0 + ny1) * 0.5
+                snapshotOverlay._cropX = Math.max(0.0, Math.min(1.0 - side, cx - side * 0.5))
+                snapshotOverlay._cropY = Math.max(0.0, Math.min(1.0 - side, cy - side * 0.5))
+                snapshotOverlay._cropW = side
+                snapshotOverlay._cropH = side
+            }
+
+            function _submitTrackAt(cx, cy) {
+                var half = _trackSize * 0.5
+                var nx0 = snapshotOverlay.screenToNormX(cx - half)
+                var nx1 = snapshotOverlay.screenToNormX(cx + half)
+                var ny0 = snapshotOverlay.screenToNormY(cy - half)
+                var ny1 = snapshotOverlay.screenToNormY(cy + half)
                 var nw = nx1 - nx0
                 var nh = ny1 - ny0
-                if (nw >= 0.01 && nh >= 0.01) {
+                if (nw >= 0.008 && nh >= 0.008) {
                     _snapshotCtrl.selectNormalizedRect(nx0, ny0, nw, nh)
                 }
             }
 
             onPressed: (mouse) => {
+                if (mouse.button === Qt.RightButton) {
+                    snapshotOverlay.resetZoom()
+                    return
+                }
                 _startX = mouse.x
                 _startY = mouse.y
                 _curX = mouse.x
                 _curY = mouse.y
-                _dragging = false
+                _pressedLeft = true
+                _zooming = false
             }
 
             onPositionChanged: (mouse) => {
                 _curX = mouse.x
                 _curY = mouse.y
-                if (pressed && !_dragging &&
+                if (_pressedLeft && !_zooming &&
                         (Math.abs(_curX - _startX) >= _dragThreshold || Math.abs(_curY - _startY) >= _dragThreshold)) {
-                    _dragging = true
+                    _zooming = true
                 }
+            }
+
+            onWheel: (wheel) => {
+                _trackSize = Math.max(12, Math.min(600, _trackSize + wheel.angleDelta.y * 0.1))
             }
 
             onReleased: (mouse) => {
-                if (_dragging) {
-                    _submitRect(_startX, _startY, mouse.x, mouse.y)
+                if (mouse.button !== Qt.LeftButton) {
+                    return
                 }
-                _dragging = false
+                if (_zooming) {
+                    _applyZoomRegion(_startX, _startY, mouse.x, mouse.y)
+                } else if (_pressedLeft) {
+                    _submitTrackAt(mouse.x, mouse.y)
+                }
+                _pressedLeft = false
+                _zooming = false
             }
         }
 
-        // Drawn selection box preview (shown only while dragging)
+        // Zoom-to-region drag rectangle (matches FoxFourOnScreenCameraTrackingController)
         Rectangle {
-            visible: snapshotMouseArea._dragging
-            color: Qt.rgba(0.05, 0.98, 0.01, 0.15)
-            border.color: "#0bfc03"
-            border.width: 3
+            visible: snapshotMouseArea._zooming
+            color: Qt.rgba(0.1, 0.85, 0.1, 0.15)
+            border.color: "green"
+            border.width: 2
             x: Math.min(snapshotMouseArea._startX, snapshotMouseArea._curX)
             y: Math.min(snapshotMouseArea._startY, snapshotMouseArea._curY)
             width: Math.abs(snapshotMouseArea._curX - snapshotMouseArea._startX)
             height: Math.abs(snapshotMouseArea._curY - snapshotMouseArea._startY)
+        }
+
+        // Cursor-centered tracking box (wheel resizes, left-click locks — matches live tracking)
+        Rectangle {
+            visible: !snapshotMouseArea._zooming
+            color: "transparent"
+            border.color: "#0bfc03"
+            border.width: 3
+            width: snapshotMouseArea._trackSize
+            height: snapshotMouseArea._trackSize
+            x: snapshotMouseArea._curX - width * 0.5
+            y: snapshotMouseArea._curY - height * 0.5
         }
     }
 
@@ -279,10 +385,18 @@ Item {
                 text: {
                     if (!_snapshotCtrl) return ""
                     if (_snapshotCtrl.frozen) {
-                        return qsTr("FROZEN SNAPSHOT · %1s ago · %2 KB (Q%3) · Draw box around target · Esc")
+                        var zoomTag = snapshotOverlay._isZoomed
+                                          ? qsTr(" (%1×)").arg(snapshotOverlay._zoomFactor.toFixed(1))
+                                          : ""
+                        var hint = snapshotOverlay._isZoomed
+                                       ? qsTr("Click: lock · Wheel: box · Right-click: 1× · Esc")
+                                       : qsTr("Drag: zoom · Wheel: box · Click: lock · Esc")
+                        return qsTr("FROZEN SNAPSHOT%1 · %2s ago · %3 KB (Q%4) · %5")
+                            .arg(zoomTag)
                             .arg(_snapshotCtrl.snapshotAgeSec.toFixed(1))
                             .arg(_snapshotCtrl.snapshotSizeKb)
                             .arg(_snapshotCtrl.snapshotQuality)
+                            .arg(hint)
                     }
                     return _snapshotCtrl.statusText
                 }
