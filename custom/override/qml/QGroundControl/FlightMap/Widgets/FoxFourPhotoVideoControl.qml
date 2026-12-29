@@ -178,162 +178,192 @@ Rectangle {
                 }
 
                 // Front/Bottom camera switch
-                Rectangle {
-                    id:cameraSwitch
-                    Layout.alignment:   Qt.AlignHCenter
-                    width:              ScreenTools.defaultFontPixelWidth * 10
-                    height:             width / 1.6
-                    color:              'transparent'
-                    radius:             height * 0.2
-                    visible:            _cameraInVideoMode
-                    state: _camera.streamIndex > 1 ? "Bottom" : "Front"
+                // Rectangle {
+                //     id:cameraSwitch
+                //     Layout.alignment:   Qt.AlignHCenter
+                //     width:              ScreenTools.defaultFontPixelWidth * 10
+                //     height:             width / 1.6
+                //     color:              'transparent'
+                //     radius:             height * 0.2
+                //     visible:            _cameraInVideoMode
+                //     state: _camera.streamIndex > 1 ? "Bottom" : "Front"
 
-                    states:[
-                        State{
-                            name: "Front"
-                            PropertyChanges{
-                                target: drone
-                                x: fov.x - drone.width / 2 - 4
-                                y: cameraSwitch.y + (cameraSwitch.height - drone.height) / 2
-                            }
-                            PropertyChanges {
-                                target: fov
-                                rotation: -90
-                            }
-                            PropertyChanges {
-                                target: arr_cclockwise
-                                opacity: 0
-                            }
-                            PropertyChanges {
-                                target: arr_clockwise
-                                opacity: 1
-                            }
-                        },
-                        State{
-                            name: "Bottom"
-                            PropertyChanges{
-                                target: drone
-                                x: fov.x + (fov.width - drone.width) / 2 - 3
-                                y: cameraSwitch.y - 4
-                            }
-                            PropertyChanges {
-                                target: fov
-                                rotation: 0
-                            }
-                            PropertyChanges {
-                                target: arr_cclockwise
-                                opacity: 1
-                            }
-                            PropertyChanges {
-                                target: arr_clockwise
-                                opacity: 0
-                            }
-                        }
-                    ]
+                //     states:[
+                //         State{
+                //             name: "Front"
+                //             PropertyChanges{
+                //                 target: drone
+                //                 x: fov.x - drone.width / 2 - 4
+                //                 y: cameraSwitch.y + (cameraSwitch.height - drone.height) / 2
+                //             }
+                //             PropertyChanges {
+                //                 target: fov
+                //                 rotation: -90
+                //             }
+                //             PropertyChanges {
+                //                 target: arr_cclockwise
+                //                 opacity: 0
+                //             }
+                //             PropertyChanges {
+                //                 target: arr_clockwise
+                //                 opacity: 1
+                //             }
+                //         },
+                //         State{
+                //             name: "Bottom"
+                //             PropertyChanges{
+                //                 target: drone
+                //                 x: fov.x + (fov.width - drone.width) / 2 - 3
+                //                 y: cameraSwitch.y - 4
+                //             }
+                //             PropertyChanges {
+                //                 target: fov
+                //                 rotation: 0
+                //             }
+                //             PropertyChanges {
+                //                 target: arr_cclockwise
+                //                 opacity: 1
+                //             }
+                //             PropertyChanges {
+                //                 target: arr_clockwise
+                //                 opacity: 0
+                //             }
+                //         }
+                //     ]
 
-                    transitions: Transition {
-                        NumberAnimation { properties: "x,y,rotation,opacity"; easing.type: Easing.InOutQuad; duration: 200 }
+                //     transitions: Transition {
+                //         NumberAnimation { properties: "x,y,rotation,opacity"; easing.type: Easing.InOutQuad; duration: 200 }
+                //     }
+
+                //     MouseArea {
+                //         id: cameraSwitchTrigger
+                //         anchors.fill:   parent
+                //         onClicked: {
+                //             _camera.setStreamIndex(_camera.streamIndex > 1 ? 1 : 2);
+                //             enabled = false
+                //             cameraSwitchTimeout.start()
+                //             timeoutLabelRect.visible = true
+                //         }
+                //     }
+
+
+
+                //     Timer{
+                //         property int elapsed: 0
+                //         property int timeout: 2000
+                //         id: cameraSwitchTimeout
+                //         interval: 1000
+                //         running: false
+                //         repeat: true
+                //         onTriggered: {
+                //             elapsed+=interval
+                //             if(elapsed >= timeout){
+                //                 running = false
+                //                 elapsed = 0
+                //                 cameraSwitchTrigger.enabled = true
+                //                 timeoutLabelRect.visible = false
+                //                 timeoutLabel.text = Math.round(timeout/1000) + " s"
+                //             } else {
+                //                 timeoutLabel.text = Math.round((timeout - elapsed)/1000) + " s"
+                //             }
+                //         }
+                //         Component.onCompleted: timeoutLabel.text = Math.round(timeout/1000) + " s"
+                //     }
+
+                //     QGCColoredImage {
+                //         id: drone
+                //         height:             parent.height - ScreenTools.defaultFontPixelHeight
+                //         width:              height
+                //         // anchors.centerIn:   parent
+                //         source:             "/custom/img/drone.svg"
+                //         fillMode:           Image.PreserveAspectFit
+                //         sourceSize.height:  height
+                //         color:              qgcPal.text
+                //     }
+
+                //     QGCColoredImage{
+                //         id: fov
+                //         height:             parent.height - ScreenTools.defaultFontPixelHeight
+                //         width:              height
+                //         anchors.centerIn:   parent
+                //         source:             "/custom/img/drone_fov.svg"
+                //         sourceSize.height:  height
+                //         fillMode:           Image.PreserveAspectFit
+                //         color:              qgcPal.text
+                //     }
+
+                //     QGCColoredImage{
+                //         id: arr_cclockwise
+                //         height:             parent.height
+                //         width:              height / 3
+                //         anchors.right:      parent.right
+                //         anchors.verticalCenter: parent.verticalCenter
+                //         source:             "/custom/img/arrowcc.svg"
+                //         sourceSize.height:  height
+                //         fillMode:           Image.PreserveAspectFit
+                //         color:              qgcPal.text
+                //     }
+
+                //     QGCColoredImage{
+                //         id: arr_clockwise
+                //         height:             parent.height / 3
+                //         width:              parent.height
+                //         anchors.bottom:     parent.bottom
+                //         source:             "/custom/img/arrowc.svg"
+                //         sourceSize.height:  height
+                //         fillMode:           Image.PreserveAspectFit
+                //         color:              qgcPal.text
+                //     }
+
+                //     QGCColoredImage{
+                //         id: toBottom
+
+                //     }
+
+                //     Rectangle{
+                //         id: timeoutLabelRect
+                //         anchors.centerIn: parent
+                //         width: timeoutLabel.implicitWidth + ScreenTools.defaultFontPixelWidth
+                //         height: timeoutLabel.implicitHeight + ScreenTools.defaultFontPixelHeight
+                //         radius: ScreenTools.buttonBorderRadius
+                //         color: qgcPal.button
+                //         visible: false
+                //         QGCLabel{
+                //             id: timeoutLabel
+                //             anchors.centerIn: parent
+                //             font.pointSize: ScreenTools.largeFontPointSize
+                //             color: qgcPal.buttonText
+                //         }
+                //     }
+                // }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 2
+                    rows: 3
+                    QGCLabel {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: qsTr("Camera Index")
                     }
-
-                    MouseArea {
-                        id: cameraSwitchTrigger
-                        anchors.fill:   parent
-                        onClicked: {
-                            _camera.setStreamIndex(_camera.streamIndex > 1 ? 1 : 2);
-                            enabled = false
-                            cameraSwitchTimeout.start()
-                            timeoutLabelRect.visible = true
-                        }
+                    QGCLabel {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: qsTr("Stream Index")
                     }
-
-
-
-                    Timer{
-                        property int elapsed: 0
-                        property int timeout: 2000
-                        id: cameraSwitchTimeout
-                        interval: 1000
-                        running: false
-                        repeat: true
-                        onTriggered: {
-                            elapsed+=interval
-                            if(elapsed >= timeout){
-                                running = false
-                                elapsed = 0
-                                cameraSwitchTrigger.enabled = true
-                                timeoutLabelRect.visible = false
-                                timeoutLabel.text = Math.round(timeout/1000) + " s"
-                            } else {
-                                timeoutLabel.text = Math.round((timeout - elapsed)/1000) + " s"
-                            }
-                        }
-                        Component.onCompleted: timeoutLabel.text = Math.round(timeout/1000) + " s"
+                    QGCComboBox {
+                        id: cameraId
+                        model: 10
+                        Layout.fillWidth: true
                     }
-
-                    QGCColoredImage {
-                        id: drone
-                        height:             parent.height - ScreenTools.defaultFontPixelHeight
-                        width:              height
-                        // anchors.centerIn:   parent
-                        source:             "/custom/img/drone.svg"
-                        fillMode:           Image.PreserveAspectFit
-                        sourceSize.height:  height
-                        color:              qgcPal.text
+                    QGCComboBox {
+                        id: streamID
+                        model: 4
+                        Layout.fillWidth: true
                     }
-
-                    QGCColoredImage{
-                        id: fov
-                        height:             parent.height - ScreenTools.defaultFontPixelHeight
-                        width:              height
-                        anchors.centerIn:   parent
-                        source:             "/custom/img/drone_fov.svg"
-                        sourceSize.height:  height
-                        fillMode:           Image.PreserveAspectFit
-                        color:              qgcPal.text
-                    }
-
-                    QGCColoredImage{
-                        id: arr_cclockwise
-                        height:             parent.height
-                        width:              height / 3
-                        anchors.right:      parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        source:             "/custom/img/arrowcc.svg"
-                        sourceSize.height:  height
-                        fillMode:           Image.PreserveAspectFit
-                        color:              qgcPal.text
-                    }
-
-                    QGCColoredImage{
-                        id: arr_clockwise
-                        height:             parent.height / 3
-                        width:              parent.height
-                        anchors.bottom:     parent.bottom
-                        source:             "/custom/img/arrowc.svg"
-                        sourceSize.height:  height
-                        fillMode:           Image.PreserveAspectFit
-                        color:              qgcPal.text
-                    }
-
-                    QGCColoredImage{
-                        id: toBottom
-
-                    }
-
-                    Rectangle{
-                        id: timeoutLabelRect
-                        anchors.centerIn: parent
-                        width: timeoutLabel.implicitWidth + ScreenTools.defaultFontPixelWidth
-                        height: timeoutLabel.implicitHeight + ScreenTools.defaultFontPixelHeight
-                        radius: ScreenTools.buttonBorderRadius
-                        color: qgcPal.button
-                        visible: false
-                        QGCLabel{
-                            id: timeoutLabel
-                            anchors.centerIn: parent
-                            font.pointSize: ScreenTools.largeFontPointSize
-                            color: qgcPal.buttonText
-                        }
+                    QGCButton {
+                        text: qsTr("Switch")
+                        Layout.columnSpan: 2
+                        Layout.fillWidth: true
+                        onClicked: _camera.switchStream(cameraId.currentValue, streamID.currentValue)
                     }
                 }
 

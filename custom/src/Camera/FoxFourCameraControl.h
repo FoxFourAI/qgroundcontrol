@@ -25,6 +25,7 @@ public:
     Q_INVOKABLE void stopTracking() override;
     Q_INVOKABLE void setCameraIndex(int index);
     Q_INVOKABLE void setStreamIndex(int index);
+    Q_INVOKABLE void switchStream(int cameraId, int streamId);
     // Q_INVOKABLE virtual void zoom                   (QRectF rec);
     Q_INVOKABLE void zoomToRegion(QRectF rec);
     void setZoomLevel(qreal level) override;
@@ -71,6 +72,7 @@ protected:
 
 protected:
     friend void _streamSwitchHandler(void *resultHandlerData, int compId, const mavlink_command_ack_t &ack, Vehicle::MavCmdResultFailureCode_t failureCode);
+    friend void _videoSwitchHandler(void *resultHandlerData, int compId, const mavlink_command_ack_t &ack, Vehicle::MavCmdResultFailureCode_t failureCode);
     int         _cameraIndex = 1;
     int         _streamIndex = 1;
     double    _pendingZoom = -1;
