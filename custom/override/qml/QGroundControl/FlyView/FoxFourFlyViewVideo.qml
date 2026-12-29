@@ -189,6 +189,9 @@ Item {
             _cropY = 0.0
             _cropW = 1.0
             _cropH = 1.0
+            if (typeof snapshotMouseArea !== "undefined" && snapshotMouseArea) {
+                snapshotMouseArea._trackSize = 72
+            }
         }
 
         function screenToNormX(sx) {
@@ -257,7 +260,7 @@ Item {
             property real _startY: 0
             property real _curX: width / 2
             property real _curY: height / 2
-            property real _trackSize: 48
+            property real _trackSize: 72
             readonly property real _dragThreshold: 10
 
             function _applyZoomRegion(px0, py0, px1, py1) {
@@ -271,6 +274,7 @@ Item {
                     return
                 }
                 // Preserve exact source aspect ratio by using equal normalized width & height crop
+                var oldCropW = snapshotOverlay._cropW
                 var side = Math.max(0.125, Math.min(1.0, Math.max(dw, dh)))
                 var cx = (nx0 + nx1) * 0.5
                 var cy = (ny0 + ny1) * 0.5
@@ -278,6 +282,8 @@ Item {
                 snapshotOverlay._cropY = Math.max(0.0, Math.min(1.0 - side, cy - side * 0.5))
                 snapshotOverlay._cropW = side
                 snapshotOverlay._cropH = side
+                // Scale on-screen tracking box with zoom so native target footprint stays consistent
+                _trackSize = Math.max(24, Math.min(480, _trackSize * (oldCropW / side)))
             }
 
             function _submitTrackAt(cx, cy) {
