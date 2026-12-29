@@ -19,6 +19,7 @@
 #include "VideoReceiver/FoxFourGstVideoReceiver.h"
 #endif
 
+#include "Assistant/AssistantLinkController.h"
 #include "MandatoryParameters/MandatoryParameters.h"
 #include "MissionTileCollector/MissionTileController.h"
 #include "ParameterSetter/ParameterSetter.h"
@@ -37,6 +38,7 @@ class FoxFourPlugin : public QGCCorePlugin
     Q_PROPERTY(MissionTileController* missionTileController READ missionTileController CONSTANT)
     Q_PROPERTY(VideoSourceManager* videoSourceManager READ videoSourceManager CONSTANT)
     Q_PROPERTY(SnapshotController* snapshotController READ snapshotController CONSTANT)
+    Q_PROPERTY(AssistantLinkController* assistantLinkController READ assistantLinkController CONSTANT)
 public:
     explicit FoxFourPlugin(QObject* parent = nullptr);
     ~FoxFourPlugin();
@@ -57,6 +59,8 @@ public:
     VideoSourceManager* videoSourceManager() { return _videoSourceManager; }
 
     SnapshotController* snapshotController() { return _snapshotController; }
+
+    AssistantLinkController* assistantLinkController() { return _assistantLinkController; }
 
     QQmlApplicationEngine* createQmlApplicationEngine(QObject* parent) final;
     void paletteOverride(const QString& colorName, QGCPalette::PaletteColorInfo_t& colorInfo) override;
@@ -81,6 +85,7 @@ private:
     MissionTileController* _missionTileController = nullptr;
     VideoSourceManager* _videoSourceManager = nullptr;
     SnapshotController* _snapshotController = nullptr;
+    AssistantLinkController* _assistantLinkController = nullptr;
     QList<Plugin*> _plugins;
     quint64 _latestKlvTimestamp = 0;
     quint64 _latestSeiTimestamp = 0;

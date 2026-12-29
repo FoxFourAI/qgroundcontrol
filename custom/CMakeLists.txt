@@ -190,6 +190,8 @@ set(CUSTOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/VideoSourceManager/VideoSourceManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Snapshot/SnapshotController.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Snapshot/SnapshotController.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Assistant/AssistantLinkController.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Assistant/AssistantLinkController.cpp
     CACHE INTERNAL "adding custom sources" FORCE
 )
 
@@ -237,6 +239,7 @@ set(CUSTOM_INCLUDE_DIRECTORIES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ParameterSetter
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Settings
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Snapshot
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Assistant
     CACHE INTERNAL "" FORCE
 )
 

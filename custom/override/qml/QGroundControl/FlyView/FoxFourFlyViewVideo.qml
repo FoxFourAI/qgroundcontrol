@@ -13,6 +13,7 @@ Item {
     property bool toolbarVisible: !QGroundControl.videoManager.fullScreen
     property var statusGrid: null
     readonly property var _snapshotCtrl: QGroundControl.corePlugin.snapshotController
+    readonly property var _assistantCtrl: QGroundControl.corePlugin.assistantLinkController
     PipState {
         id:         videoPipState
         pipView:    _root.pipView
@@ -410,6 +411,99 @@ Item {
                 font.bold: true
                 font.pointSize: ScreenTools.smallFontPointSize
             }
+        }
+    }
+
+    //-- Compact Foxfour Assistant Telemetry Link Button (confirmed green only on server HTTP 200 ACK)
+    Rectangle {
+        id: assistantActionButton
+        visible: pipState.state === pipState.fullState && _assistantCtrl
+        z: 26
+        anchors.verticalCenter: snapshotActionButton.verticalCenter
+        anchors.right: snapshotActionButton.left
+        anchors.rightMargin: 8
+        radius: 6
+        color: (_assistantCtrl && _assistantCtrl.confirmed)
+                   ? Qt.rgba(0.06, 0.24, 0.14, 0.88)
+                   : (_assistantCtrl && (_assistantCtrl.state === "rejected" || _assistantCtrl.state === "error"))
+                         ? Qt.rgba(0.38, 0.10, 0.10, 0.88)
+                         : Qt.rgba(0.08, 0.10, 0.12, 0.80)
+        border.color: (_assistantCtrl && _assistantCtrl.confirmed)
+                          ? "#22c55e"
+                          : (_assistantCtrl && _assistantCtrl.state === "connecting")
+                                ? "#f59e0b"
+                                : (_assistantCtrl && (_assistantCtrl.state === "rejected" || _assistantCtrl.state === "error"))
+                                      ? "#ef4444"
+                                      : "#64748b"
+        border.width: 1
+        width: assistantRow.implicitWidth + 18
+        height: snapshotActionButton.height
+
+        Row {
+            id: assistantRow
+            anchors.centerIn: parent
+            spacing: 6
+
+            Rectangle {
+                width: 8
+                height: 8
+                radius: 4
+                anchors.verticalCenter: parent.verticalCenter
+                color: {
+                    if (!_assistantCtrl || !_assistantCtrl.enabled) return "#64748b"
+                    if (_assistantCtrl.confirmed) return "#22c55e"
+                    if (_assistantCtrl.state === "connecting") return "#f59e0b"
+                    return "#ef4444"
+                }
+            }
+
+            QGCLabel {
+                anchors.verticalCenter: parent.verticalCenter
+                color: "white"
+                font.bold: true
+                font.pointSize: ScreenTools.smallFontPointSize
+                text: {
+                    if (!_assistantCtrl || !_assistantCtrl.enabled) return qsTr("Assistant")
+                    if (_assistantCtrl.confirmed) return qsTr("Assistant LIVE")
+                    if (_assistantCtrl.state === "connecting") return qsTr("Assistant...")
+                    if (_assistantCtrl.state === "rejected") return qsTr("Assistant FULL")
+                    return qsTr("Assistant ERR")
+                }
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                if (_assistantCtrl) _assistantCtrl.toggle()
+            }
+        }
+    }
+
+    //-- Explicit Assistant rejection / error reason banner (only shown when server rejects or fails)
+    Rectangle {
+        visible: pipState.state === pipState.fullState && _assistantCtrl && _assistantCtrl.enabled
+                 && (_assistantCtrl.state === "rejected" || _assistantCtrl.state === "error")
+        z: 26
+        anchors.top: assistantActionButton.bottom
+        anchors.topMargin: 6
+        anchors.right: snapshotActionButton.right
+        radius: 6
+        color: Qt.rgba(0.18, 0.05, 0.06, 0.92)
+        border.color: "#ef4444"
+        border.width: 1
+        width: Math.min(420, assistantErrLbl.implicitWidth + 20)
+        height: assistantErrLbl.implicitHeight + 12
+
+        QGCLabel {
+            id: assistantErrLbl
+            anchors.centerIn: parent
+            width: parent.width - 16
+            wrapMode: Text.WordWrap
+            color: "#fecaca"
+            font.pointSize: ScreenTools.smallFontPointSize
+            text: _assistantCtrl ? _assistantCtrl.statusText : ""
         }
     }
 
