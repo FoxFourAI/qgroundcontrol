@@ -2,6 +2,7 @@
 
 #include <QtCore/QByteArray>
 #include <QtCore/QElapsedTimer>
+#include <QtCore/QJsonObject>
 #include <QtCore/QMutex>
 #include <QtCore/QObject>
 #include <QtCore/QString>
@@ -154,6 +155,12 @@ private:
     void _handleChunk(const QByteArray& datagram);
     void _finishTransfer(RxTransfer& rx);
     void _setStatus(const QString& text);
+    QString _snapshotSaveDir() const;
+    void _saveSnapshotRecord(const QByteArray& rawJpeg, int totalChunks, int nackRounds, qint64 rxMs);
+    void _saveSelectionRecord(qreal nx, qreal ny, qreal nw, qreal nh, qint64 ageAtSelectMs);
+    void _saveConfirmRecord(const QByteArray& rawJpeg, bool lockOk, quint32 catchupMs, quint16 catchupSteps,
+                            qint64 selectRttMs, qint64 totalE2eMs);
+    void _writeActiveRecordJson() const;
 
     std::shared_ptr<SnapshotImageStore> _imageStore;
     QUdpSocket* _socket = nullptr;
@@ -178,7 +185,10 @@ private:
     double _snapshotAgeSec = 0.0;
     QElapsedTimer _snapshotAgeTimer;
     QElapsedTimer _snapTransferTimer;
+    QElapsedTimer _selectRttTimer;
     QString _statusText;
+    QString _activeRecordStem;
+    QJsonObject _activeRecordJson;
 
     int _confirmSeq = 0;
     bool _confirmVisible = false;

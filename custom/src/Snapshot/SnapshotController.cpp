@@ -1,12 +1,21 @@
 #include "SnapshotController.h"
 
+#include <QtCore/QDateTime>
+#include <QtCore/QDir>
+#include <QtCore/QFile>
+#include <QtCore/QJsonDocument>
 #include <QtCore/QSettings>
+#include <QtCore/QStandardPaths>
 #include <QtCore/QUrl>
+#include <QtGui/QPainter>
+#include <QtGui/QPen>
 #include <QtNetwork/QHostInfo>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
+#include "AppSettings.h"
 #include "Fact.h"
 #include "FoxFourAutoPilotPlugin.h"
 #include "LinkInterface.h"
@@ -350,6 +359,9 @@ void SnapshotController::selectNormalizedRect(qreal nx, qreal ny, qreal nw, qrea
     _confirmRx.active = true;
 
     _selecting = true;
+    _selectRttTimer.restart();
+    const qint64 ageAtSelectMs = _snapshotAgeTimer.isValid() ? _snapshotAgeTimer.elapsed() : 0;
+    _saveSelectionRecord(nx, ny, nw, nh, ageAtSelectMs);
     emit stateChanged();
     _setStatus(tr("Sending target selection & catching up..."));
 
@@ -551,6 +563,8 @@ void SnapshotController::_finishTransfer(RxTransfer& rx)
     const quint64 tsNs = rx.frameTsNs;
     const quint32 metaU32 = rx.metaU32;
     const quint16 metaU16 = rx.metaU16;
+    const int totalChunks = rx.totalChunks;
+    const int nackRounds = rx.nackRounds;
     const int jpegKb = std::max(1, static_cast<int>((jpeg.size() + 512) / 1024));
     rx.reset();
 
@@ -586,6 +600,7 @@ void SnapshotController::_finishTransfer(RxTransfer& rx)
         _ageTimer.start();
 
         const qint64 rxMs = _snapTransferTimer.elapsed();
+        _saveSnapshotRecord(jpeg, totalChunks, nackRounds, rxMs);
         qCInfo(FoxFourSnapshotLog) << "Snapshot received:" << _snapshotWidth << "x" << _snapshotHeight
                                    << jpegKb << "KB (Q=" << _snapshotQuality << ") in" << rxMs << "ms";
 
@@ -615,6 +630,10 @@ void SnapshotController::_finishTransfer(RxTransfer& rx)
         _selectRetryTimer.stop();
         _ageTimer.stop();
         _confirmHideTimer.start();
+
+        const qint64 selectRttMs = _selectRttTimer.isValid() ? _selectRttTimer.elapsed() : 0;
+        const qint64 totalE2eMs = _snapshotAgeTimer.isValid() ? _snapshotAgeTimer.elapsed() : 0;
+        _saveConfirmRecord(jpeg, lockOk, catchupMs, metaU16, selectRttMs, totalE2eMs);
 
         if (lockOk) {
             if (auto* mvm = MultiVehicleManager::instance()) {
@@ -713,4 +732,132 @@ void SnapshotController::_onAgeTimeout()
 void SnapshotController::_onConfirmHideTimeout()
 {
     dismissConfirm();
+}
+
+QString SnapshotController::_snapshotSaveDir() const
+{
+    QString baseDir;
+    if (auto* sm = SettingsManager::instance()) {
+        if (auto* as = sm->appSettings()) {
+            baseDir = as->savePath()->rawValue().toString().trimmed();
+        }
+    }
+    if (baseDir.isEmpty()) {
+        baseDir = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) +
+                  QStringLiteral("/QGroundControl");
+    }
+    const QString snapDir = QDir(baseDir).filePath(QStringLiteral("Snapshots"));
+    QDir().mkpath(snapDir);
+    return snapDir;
+}
+
+void SnapshotController::_writeActiveRecordJson() const
+{
+    if (_activeRecordStem.isEmpty() || _activeRecordJson.isEmpty()) {
+        return;
+    }
+    const QString jsonPath = QDir(_snapshotSaveDir()).filePath(_activeRecordStem + QStringLiteral(".json"));
+    QFile f(jsonPath);
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        f.write(QJsonDocument(_activeRecordJson).toJson(QJsonDocument::Indented));
+    }
+}
+
+void SnapshotController::_saveSnapshotRecord(const QByteArray& rawJpeg, int totalChunks, int nackRounds, qint64 rxMs)
+{
+    const QDateTime nowUtc = QDateTime::currentDateTimeUtc();
+    const QString tsStamp = nowUtc.toLocalTime().toString(QStringLiteral("yyyy-MM-dd_HH-mm-ss"));
+    _activeRecordStem = QStringLiteral("%1_req%2").arg(tsStamp).arg(_activeSnapReqId);
+
+    const QString dir = _snapshotSaveDir();
+    const QString imgName = _activeRecordStem + QStringLiteral(".jpg");
+    QFile imgFile(QDir(dir).filePath(imgName));
+    if (imgFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        imgFile.write(rawJpeg);
+    }
+
+    _activeRecordJson = QJsonObject{
+        {QStringLiteral("timestamp_utc"), nowUtc.toString(Qt::ISODateWithMs)},
+        {QStringLiteral("req_id"), static_cast<qint64>(_activeSnapReqId)},
+        {QStringLiteral("frame_ts_ns"), QString::number(_snapshotFrameTsNs)},
+        {QStringLiteral("image_file"), imgName},
+        {QStringLiteral("width"), _snapshotWidth},
+        {QStringLiteral("height"), _snapshotHeight},
+        {QStringLiteral("jpeg_bytes"), rawJpeg.size()},
+        {QStringLiteral("jpeg_quality"), _snapshotQuality},
+        {QStringLiteral("total_chunks"), totalChunks},
+        {QStringLiteral("nack_rounds"), nackRounds},
+        {QStringLiteral("transfer_ms"), rxMs},
+    };
+    _writeActiveRecordJson();
+    qCInfo(FoxFourSnapshotLog) << "Saved snapshot to" << QDir(dir).filePath(imgName);
+}
+
+void SnapshotController::_saveSelectionRecord(qreal nx, qreal ny, qreal nw, qreal nh, qint64 ageAtSelectMs)
+{
+    if (_activeRecordStem.isEmpty()) {
+        return;
+    }
+    const int xPx = qRound(nx * _snapshotWidth);
+    const int yPx = qRound(ny * _snapshotHeight);
+    const int wPx = qRound(nw * _snapshotWidth);
+    const int hPx = qRound(nh * _snapshotHeight);
+
+    QString annotatedName;
+    if (_imageStore) {
+        QImage annotated;
+        {
+            QMutexLocker lock(&_imageStore->mutex);
+            annotated = _imageStore->snapshotImage.copy();
+        }
+        if (!annotated.isNull()) {
+            QPainter painter(&annotated);
+            painter.setPen(QPen(QColor(0x0b, 0xfc, 0x03), std::max(2, annotated.width() / 480)));
+            painter.drawRect(QRect(xPx, yPx, wPx, hPx));
+            painter.end();
+            annotatedName = _activeRecordStem + QStringLiteral("_selected.jpg");
+            annotated.save(QDir(_snapshotSaveDir()).filePath(annotatedName), "JPEG", 90);
+        }
+    }
+
+    QJsonObject selObj{
+        {QStringLiteral("nx"), nx},
+        {QStringLiteral("ny"), ny},
+        {QStringLiteral("nw"), nw},
+        {QStringLiteral("nh"), nh},
+        {QStringLiteral("x_px"), xPx},
+        {QStringLiteral("y_px"), yPx},
+        {QStringLiteral("w_px"), wPx},
+        {QStringLiteral("h_px"), hPx},
+        {QStringLiteral("age_at_select_ms"), ageAtSelectMs},
+    };
+    if (!annotatedName.isEmpty()) {
+        selObj.insert(QStringLiteral("annotated_image_file"), annotatedName);
+    }
+    _activeRecordJson.insert(QStringLiteral("selection"), selObj);
+    _writeActiveRecordJson();
+}
+
+void SnapshotController::_saveConfirmRecord(const QByteArray& rawJpeg, bool lockOk, quint32 catchupMs,
+                                            quint16 catchupSteps, qint64 selectRttMs, qint64 totalE2eMs)
+{
+    if (_activeRecordStem.isEmpty()) {
+        return;
+    }
+    const QString confirmName = _activeRecordStem + QStringLiteral("_confirm.jpg");
+    QFile f(QDir(_snapshotSaveDir()).filePath(confirmName));
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        f.write(rawJpeg);
+    }
+
+    _activeRecordJson.insert(QStringLiteral("confirm"),
+                             QJsonObject{
+                                 {QStringLiteral("image_file"), confirmName},
+                                 {QStringLiteral("locked"), lockOk},
+                                 {QStringLiteral("catchup_ms"), static_cast<qint64>(catchupMs)},
+                                 {QStringLiteral("catchup_steps"), static_cast<int>(catchupSteps)},
+                                 {QStringLiteral("select_rtt_ms"), selectRttMs},
+                                 {QStringLiteral("total_e2e_ms"), totalE2eMs},
+                             });
+    _writeActiveRecordJson();
 }
