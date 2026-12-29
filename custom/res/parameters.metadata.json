@@ -1129,6 +1129,16 @@
         "high": "2100"
       }
     },
+    "VID_SNAP_QUAL": {
+      "DisplayName": "Snapshot JPEG compression quality (10-95). Lower values transfer faster over weak links; higher values give sharper images.",
+      "User": "F4 Computer",
+      "Description": "Snapshot JPEG compression quality (10-95). Lower values transfer faster over weak links; higher values give sharper images.",
+      "Units": "%",
+      "Range": {
+        "low": "10",
+        "high": "95"
+      }
+    },
     "VID_ZOOM_CH": {
       "DisplayName": "Channel number for zoom scale, -1 to disable zoom",
       "User": "F4 Computer",
