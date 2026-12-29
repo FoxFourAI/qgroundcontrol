@@ -10,9 +10,11 @@
 #include "Fact.h"
 #include "FoxFourAutoPilotPlugin.h"
 #include "LinkInterface.h"
+#include "MavlinkCameraControlInterface.h"
 #include "MultiVehicleManager.h"
 #include "OnboardComputersManager.h"
 #include "ParameterManager.h"
+#include "QGCCameraManager.h"
 #include "QGCLoggingCategory.h"
 #include "SettingsManager.h"
 #include "UDPLink.h"
@@ -613,6 +615,18 @@ void SnapshotController::_finishTransfer(RxTransfer& rx)
         _selectRetryTimer.stop();
         _ageTimer.stop();
         _confirmHideTimer.start();
+
+        if (lockOk) {
+            if (auto* mvm = MultiVehicleManager::instance()) {
+                if (Vehicle* v = mvm->activeVehicle()) {
+                    if (auto* cm = v->cameraManager()) {
+                        if (auto* cam = cm->currentCameraInstance()) {
+                            cam->setTrackingEnabled(true);
+                        }
+                    }
+                }
+            }
+        }
 
         emit stateChanged();
         emit confirmChanged();
