@@ -41,6 +41,8 @@ class SnapshotController : public QObject
     Q_PROPERTY(int snapshotSeq READ snapshotSeq NOTIFY snapshotChanged)
     Q_PROPERTY(int snapshotWidth READ snapshotWidth NOTIFY snapshotChanged)
     Q_PROPERTY(int snapshotHeight READ snapshotHeight NOTIFY snapshotChanged)
+    Q_PROPERTY(int snapshotSizeKb READ snapshotSizeKb NOTIFY snapshotChanged)
+    Q_PROPERTY(int snapshotQuality READ snapshotQuality NOTIFY snapshotChanged)
     Q_PROPERTY(double snapshotAgeSec READ snapshotAgeSec NOTIFY snapshotAgeChanged)
     Q_PROPERTY(QString statusText READ statusText NOTIFY statusTextChanged)
     Q_PROPERTY(int confirmSeq READ confirmSeq NOTIFY confirmChanged)
@@ -65,6 +67,8 @@ public:
     int snapshotSeq() const { return _snapshotSeq; }
     int snapshotWidth() const { return _snapshotWidth; }
     int snapshotHeight() const { return _snapshotHeight; }
+    int snapshotSizeKb() const { return _snapshotSizeKb; }
+    int snapshotQuality() const { return _snapshotQuality; }
     double snapshotAgeSec() const { return _snapshotAgeSec; }
     QString statusText() const { return _statusText; }
     int confirmSeq() const { return _confirmSeq; }
@@ -142,6 +146,7 @@ private:
     };
 
     bool _resolvePeer(QHostAddress& addr, quint16& port) const;
+    int _effectiveJpegQuality() const;
     void _sendSnapReq();
     void _sendNack(const RxTransfer& rx);
     void _sendAck(quint32 reqId, quint8 kind);
@@ -164,6 +169,9 @@ private:
     int _snapshotSeq = 0;
     int _snapshotWidth = 0;
     int _snapshotHeight = 0;
+    int _snapshotSizeKb = 0;
+    int _snapshotQuality = 80;
+    int _activeSnapQuality = 80;
     quint64 _snapshotFrameTsNs = 0;
     quint32 _nextReqId = 1;
     quint32 _activeSnapReqId = 0;

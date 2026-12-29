@@ -299,8 +299,10 @@ Item {
                 text: {
                     if (!_snapshotCtrl) return ""
                     if (_snapshotCtrl.frozen) {
-                        return qsTr("FROZEN SNAPSHOT · %1s ago · Click/drag target · Esc to cancel")
+                        return qsTr("FROZEN SNAPSHOT · %1s ago · %2 KB (Q%3) · Click/drag target · Esc")
                             .arg(_snapshotCtrl.snapshotAgeSec.toFixed(1))
+                            .arg(_snapshotCtrl.snapshotSizeKb)
+                            .arg(_snapshotCtrl.snapshotQuality)
                     }
                     return _snapshotCtrl.statusText
                 }

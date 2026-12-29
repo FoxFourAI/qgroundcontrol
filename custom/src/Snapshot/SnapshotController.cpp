@@ -7,8 +7,12 @@
 #include <algorithm>
 #include <cstring>
 
+#include "Fact.h"
+#include "FoxFourAutoPilotPlugin.h"
 #include "LinkInterface.h"
 #include "MultiVehicleManager.h"
+#include "OnboardComputersManager.h"
+#include "ParameterManager.h"
 #include "QGCLoggingCategory.h"
 #include "SettingsManager.h"
 #include "UDPLink.h"
@@ -136,12 +140,38 @@ void SnapshotController::setTargetPort(int port)
 
 void SnapshotController::setJpegQuality(int quality)
 {
-    quality = std::clamp(quality, 20, 95);
+    quality = std::clamp(quality, 10, 95);
     if (_jpegQuality == quality) {
         return;
     }
     _jpegQuality = quality;
     emit targetChanged();
+}
+
+int SnapshotController::_effectiveJpegQuality() const
+{
+    if (auto* mvm = MultiVehicleManager::instance()) {
+        if (Vehicle* v = mvm->activeVehicle()) {
+            if (auto* pm = v->parameterManager()) {
+                int vgmId = -1;
+                if (auto* plugin = qobject_cast<FoxFourAutoPilotPlugin*>(v->autopilotPlugin())) {
+                    if (auto* ocm = plugin->onboardComputersManager()) {
+                        vgmId = ocm->currentComputerComponent();
+                    }
+                }
+                const QString paramName = QStringLiteral("VID_SNAP_QUAL");
+                if (vgmId > 0 && pm->parameterExists(vgmId, paramName)) {
+                    return std::clamp(pm->getParameter(vgmId, paramName)->rawValue().toInt(), 10, 95);
+                }
+                for (int compId : pm->componentIds()) {
+                    if (pm->parameterExists(compId, paramName)) {
+                        return std::clamp(pm->getParameter(compId, paramName)->rawValue().toInt(), 10, 95);
+                    }
+                }
+            }
+        }
+    }
+    return std::clamp(_jpegQuality, 10, 95);
 }
 
 QString SnapshotController::effectiveTargetHost() const
@@ -236,6 +266,7 @@ void SnapshotController::requestSnapshot()
     }
 
     _activeSnapReqId = _nextReqId++;
+    _activeSnapQuality = _effectiveJpegQuality();
     _snapRx.reset();
     _snapRx.reqId = _activeSnapReqId;
     _snapRx.kind = 0;
@@ -244,12 +275,18 @@ void SnapshotController::requestSnapshot()
     _receiving = true;
     _selecting = false;
     _progress = 0.0;
+    _snapshotAgeSec = 0.0;
     _reqRetriesLeft = 5;
     _snapTransferTimer.restart();
+    _snapshotAgeTimer.restart();
     _selectRetryTimer.stop();
     emit stateChanged();
     emit progressChanged();
-    _setStatus(tr("Requesting crisp snapshot from %1:%2...").arg(peerAddr.toString()).arg(peerPort));
+    emit snapshotAgeChanged();
+    _setStatus(tr("Requesting snapshot (Q%1) from %2:%3...")
+                   .arg(_activeSnapQuality)
+                   .arg(peerAddr.toString())
+                   .arg(peerPort));
 
     _sendSnapReq();
     _reqRetryTimer.start();
@@ -329,7 +366,7 @@ void SnapshotController::_sendSnapReq()
     QByteArray pkt(12, '\0');
     std::memcpy(pkt.data(), kMagic, 4);
     pkt[4] = static_cast<char>(kMsgReq);
-    pkt[5] = static_cast<char>(std::clamp(_jpegQuality, 20, 95));
+    pkt[5] = static_cast<char>(std::clamp(_activeSnapQuality, 10, 95));
     putLe<quint16>(pkt.data() + 6, 0);  // native width
     putLe<quint32>(pkt.data() + 8, _activeSnapReqId);
     _socket->writeDatagram(pkt, addr, port);
@@ -483,10 +520,12 @@ void SnapshotController::_handleChunk(const QByteArray& dgram)
     if (kind == 0) {
         _progress = static_cast<qreal>(rx.receivedCount) / static_cast<qreal>(rx.totalChunks);
         emit progressChanged();
-        _setStatus(tr("Receiving snapshot %1/%2 (%3%)")
+        const double elapsedSec = static_cast<double>(_snapshotAgeTimer.elapsed()) / 1000.0;
+        _setStatus(tr("Receiving snapshot %1/%2 (%3% · %4s)")
                        .arg(rx.receivedCount)
                        .arg(rx.totalChunks)
-                       .arg(qRound(_progress * 100.0)));
+                       .arg(qRound(_progress * 100.0))
+                       .arg(elapsedSec, 0, 'f', 1));
     }
 
     if (rx.receivedCount == rx.totalChunks) {
@@ -534,24 +573,28 @@ void SnapshotController::_finishTransfer(RxTransfer& rx)
         }
         _snapshotWidth = decoded.width();
         _snapshotHeight = decoded.height();
+        _snapshotSizeKb = jpegKb;
+        _snapshotQuality = _activeSnapQuality;
         _snapshotFrameTsNs = tsNs;
         _snapshotSeq++;
         _receiving = false;
         _frozen = true;
         _progress = 1.0;
-        _snapshotAgeSec = 0.0;
-        _snapshotAgeTimer.restart();
+        _snapshotAgeSec = static_cast<double>(_snapshotAgeTimer.elapsed()) / 1000.0;
         _ageTimer.start();
 
         const qint64 rxMs = _snapTransferTimer.elapsed();
         qCInfo(FoxFourSnapshotLog) << "Snapshot received:" << _snapshotWidth << "x" << _snapshotHeight
-                                   << jpegKb << "KB in" << rxMs << "ms";
+                                   << jpegKb << "KB (Q=" << _snapshotQuality << ") in" << rxMs << "ms";
 
         emit snapshotChanged();
         emit progressChanged();
         emit stateChanged();
         emit snapshotAgeChanged();
-        _setStatus(tr("FROZEN (%1 KB · %2 ms) · Click target · Esc to cancel").arg(jpegKb).arg(rxMs));
+        _setStatus(tr("FROZEN (%1 KB · Q%2 · %3 ms) · Click target · Esc to cancel")
+                       .arg(jpegKb)
+                       .arg(_snapshotQuality)
+                       .arg(rxMs));
     } else {
         {
             QMutexLocker lock(&_imageStore->mutex);
