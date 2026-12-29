@@ -480,7 +480,7 @@ Item {
                 if (_assistantCtrl.enabled) {
                     assistantStopDialog.visible = true
                 } else {
-                    _assistantCtrl.setEnabled(true)
+                    _assistantCtrl.enabled = true
                 }
             }
         }
@@ -581,7 +581,7 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 assistantStopDialog.visible = false
-                                if (_assistantCtrl) _assistantCtrl.setEnabled(false)
+                                if (_assistantCtrl) _assistantCtrl.enabled = false
                             }
                         }
                     }
