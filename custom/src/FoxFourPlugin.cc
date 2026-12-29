@@ -29,6 +29,7 @@ FoxFourPlugin::FoxFourPlugin(QObject* parent) : QGCCorePlugin(parent)
     _mandatoryParameters = new MandatoryParameters(this);
     _missionTileController = new MissionTileController(this);
     _videoSourceManager = new VideoSourceManager(this);
+    _snapshotController = new SnapshotController(this);
     _version = QString(QGC_CUSTOM_VERSION);
     _showAdvancedUI = true;
     (void) connect(this, &FoxFourPlugin::showAdvancedUIChanged, this, &FoxFourPlugin::_advancedChanged);
@@ -195,6 +196,8 @@ QQmlApplicationEngine* FoxFourPlugin::createQmlApplicationEngine(QObject* parent
     _selector = new CustomOverrideInterceptor();
     _selector->setPlugins(_plugins);
     _qmlEngine->addUrlInterceptor(_selector);
+    _qmlEngine->addImageProvider(QStringLiteral("f4snapshot"),
+                                 new SnapshotImageProvider(_snapshotController->imageStore()));
 
     for (auto* plugin : _plugins) {
         plugin->attachToQmlEngine(_qmlEngine);

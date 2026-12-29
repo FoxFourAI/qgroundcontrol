@@ -188,6 +188,8 @@ set(CUSTOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/EKFStatusReportHandler/EKFStatusReportHandler.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/VideoSourceManager/VideoSourceManager.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/VideoSourceManager/VideoSourceManager.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Snapshot/SnapshotController.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Snapshot/SnapshotController.cpp
     CACHE INTERNAL "adding custom sources" FORCE
 )
 
@@ -234,6 +236,7 @@ set(CUSTOM_INCLUDE_DIRECTORIES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/OnboardComputers
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ParameterSetter
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Settings
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Snapshot
     CACHE INTERNAL "" FORCE
 )
 

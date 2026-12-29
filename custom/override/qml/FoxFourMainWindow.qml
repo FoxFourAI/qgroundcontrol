@@ -128,7 +128,26 @@ ApplicationWindow {
             description: "Go to main screen"
             sequence: "ESC"
             action: function () {
+                let snap = QGroundControl.corePlugin.snapshotController
+                if (snap && (snap.frozen || snap.receiving)) {
+                    snap.cancelSnapshot()
+                    return
+                }
                 showFlyView()
+            }
+        }
+
+        ListElement {
+            description: "Freeze crisp snapshot"
+            sequence: "Ctrl+F"
+            action: function () {
+                let snap = QGroundControl.corePlugin.snapshotController
+                if (!snap) return
+                if (snap.frozen || snap.receiving) {
+                    snap.cancelSnapshot()
+                } else {
+                    snap.requestSnapshot()
+                }
             }
         }
 
