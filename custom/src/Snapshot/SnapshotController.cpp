@@ -26,6 +26,7 @@
 #include "QGCCameraManager.h"
 #include "QGCLoggingCategory.h"
 #include "SettingsManager.h"
+#include "TCPLink.h"
 #include "UDPLink.h"
 #include "Vehicle.h"
 #include "VehicleLinkManager.h"
@@ -191,11 +192,17 @@ QString SnapshotController::effectiveTargetHost() const
         return _targetHost;
     }
 
-    // 1. Check active vehicle's primary UDP link target host(s)
+    // 1. Check active vehicle's primary TCP or UDP link target host(s)
     if (auto* mvm = MultiVehicleManager::instance()) {
         if (Vehicle* v = mvm->activeVehicle()) {
             if (auto* vlm = v->vehicleLinkManager()) {
                 if (SharedLinkInterfacePtr link = vlm->primaryLink().lock()) {
+                    if (const auto* tcpCfg = qobject_cast<const TCPConfiguration*>(link->linkConfiguration().get())) {
+                        const QString h = tcpCfg->host().trimmed();
+                        if (!h.isEmpty() && h != QStringLiteral("0.0.0.0")) {
+                            return h;
+                        }
+                    }
                     if (const auto* cfg = qobject_cast<const UDPConfiguration*>(link->linkConfiguration().get())) {
                         for (const auto& client : cfg->targetHosts()) {
                             if (client && !client->address.isNull() && !client->address.isLoopback()) {
@@ -408,13 +415,13 @@ void SnapshotController::_sendNack(const RxTransfer& rx)
         return;
     }
 
-    QByteArray pkt(12 + missing.size() * 2, '\0');
+    QByteArray pkt(static_cast<qsizetype>(12 + missing.size() * 2), '\0');
     std::memcpy(pkt.data(), kMagic, 4);
     pkt[4] = static_cast<char>(kMsgNack);
     pkt[5] = static_cast<char>(rx.kind);
     putLe<quint16>(pkt.data() + 6, static_cast<quint16>(missing.size()));
     putLe<quint32>(pkt.data() + 8, rx.reqId);
-    for (int i = 0; i < missing.size(); ++i) {
+    for (qsizetype i = 0; i < missing.size(); ++i) {
         putLe<quint16>(pkt.data() + 12 + i * 2, missing[i]);
     }
     _socket->writeDatagram(pkt, addr, port);
@@ -743,8 +750,8 @@ QString SnapshotController::_snapshotSaveDir() const
         }
     }
     if (baseDir.isEmpty()) {
-        baseDir = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) +
-                  QStringLiteral("/QGroundControl");
+        baseDir = QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
+                      .filePath(QStringLiteral("QGroundControl"));
     }
     const QString snapDir = QDir(baseDir).filePath(QStringLiteral("Snapshots"));
     QDir().mkpath(snapDir);
@@ -783,7 +790,7 @@ void SnapshotController::_saveSnapshotRecord(const QByteArray& rawJpeg, int tota
         {QStringLiteral("image_file"), imgName},
         {QStringLiteral("width"), _snapshotWidth},
         {QStringLiteral("height"), _snapshotHeight},
-        {QStringLiteral("jpeg_bytes"), rawJpeg.size()},
+        {QStringLiteral("jpeg_bytes"), static_cast<qint64>(rawJpeg.size())},
         {QStringLiteral("jpeg_quality"), _snapshotQuality},
         {QStringLiteral("total_chunks"), totalChunks},
         {QStringLiteral("nack_rounds"), nackRounds},
