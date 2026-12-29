@@ -1,8 +1,13 @@
 #include "AssistantLinkController.h"
 
+#include <QtCore/QDateTime>
 #include <QtCore/QJsonDocument>
+#include <QtCore/QRandomGenerator>
 #include <QtCore/QSettings>
 #include <QtCore/QUrl>
+#include <QtGui/QClipboard>
+#include <QtGui/QDesktopServices>
+#include <QtGui/QGuiApplication>
 #include <QtNetwork/QHostInfo>
 #include <QtNetwork/QNetworkReply>
 #include <QtNetwork/QNetworkRequest>
@@ -25,7 +30,7 @@ constexpr const char* kDefaultServerUrl = "http://foxfour-performance:8095";
 constexpr int kPushIntervalMs = 100;      // 10 Hz lightweight JSON pose push
 constexpr int kConfirmTimeoutMs = 2500;   // Drop green confirmation if no HTTP 200 ACK in 2.5 s
 
-QString defaultSessionId()
+QString generateSessionId()
 {
     const QString envSid = qEnvironmentVariable("QGC_ASSISTANT_SESSION").trimmed();
     if (!envSid.isEmpty()) {
@@ -36,10 +41,21 @@ QString defaultSessionId()
         user = qEnvironmentVariable("USERNAME").trimmed();
     }
     if (user.isEmpty()) {
-        user = QStringLiteral("operator");
+        user = QStringLiteral("pilot");
     }
-    const QString host = QHostInfo::localHostName().section(QLatin1Char('.'), 0, 0);
-    return host.isEmpty() ? user : QStringLiteral("%1@%2").arg(user, host);
+    // Clean URL-safe slug: <user>-<HHMMSS>-<4hex> so each forwarding run has its own shareable /live/<sess-id> URL
+    QString cleanUser;
+    for (const QChar c : user.toLower()) {
+        if (c.isLetterOrNumber() || c == QLatin1Char('-') || c == QLatin1Char('_')) {
+            cleanUser.append(c);
+        }
+    }
+    if (cleanUser.isEmpty()) {
+        cleanUser = QStringLiteral("pilot");
+    }
+    const QString ts = QDateTime::currentDateTimeUtc().toString(QStringLiteral("HHmmss"));
+    const quint32 rnd = QRandomGenerator::global()->bounded(0x10000);
+    return QStringLiteral("%1-%2-%3").arg(cleanUser, ts, QString::number(rnd, 16).rightJustified(4, QLatin1Char('0')));
 }
 
 }  // namespace
@@ -55,10 +71,11 @@ AssistantLinkController::AssistantLinkController(QObject* parent) : QObject(pare
         _serverUrl = QString::fromLatin1(kDefaultServerUrl);
     }
 
-    _sessionId = settings.value(kSettingsSessionKey, defaultSessionId()).toString().trimmed();
+    _sessionId = settings.value(kSettingsSessionKey, QString()).toString().trimmed();
     if (_sessionId.isEmpty()) {
-        _sessionId = defaultSessionId();
+        _sessionId = generateSessionId();
     }
+    _liveUrl = _normalizedBaseUrl() + QStringLiteral("/live/") + _sessionId;
 
     _pushTimer.setInterval(kPushIntervalMs);
     (void) connect(&_pushTimer, &QTimer::timeout, this, &AssistantLinkController::_onTick);
@@ -115,6 +132,10 @@ void AssistantLinkController::setEnabled(bool on)
     _requestInFlight = false;
     if (_enabled) {
         _rxPoses = 0;
+        // Mint a fresh unique session ID on every forwarding start (unless pinned via QGC_ASSISTANT_SESSION)
+        _sessionId = generateSessionId();
+        _liveUrl = _normalizedBaseUrl() + QStringLiteral("/live/") + _sessionId;
+        emit configChanged();
         _setLinkState(QStringLiteral("connecting"), false, QStringLiteral("Connecting to Assistant..."));
         _pingHealth();
         _pushTimer.start();
@@ -129,6 +150,25 @@ void AssistantLinkController::setEnabled(bool on)
 void AssistantLinkController::toggle()
 {
     setEnabled(!_enabled);
+}
+
+void AssistantLinkController::openLiveUrl()
+{
+    if (_liveUrl.isEmpty()) {
+        return;
+    }
+    copyLiveUrl();
+    QDesktopServices::openUrl(QUrl(_liveUrl));
+}
+
+void AssistantLinkController::copyLiveUrl()
+{
+    if (_liveUrl.isEmpty()) {
+        return;
+    }
+    if (QClipboard* cb = QGuiApplication::clipboard()) {
+        cb->setText(_liveUrl);
+    }
 }
 
 void AssistantLinkController::_setLinkState(const QString& newState, bool isConfirmed, const QString& text)
@@ -255,6 +295,12 @@ void AssistantLinkController::_pushActiveVehiclePose()
         }
 
         _rxPoses = obj.value(QStringLiteral("rx_poses")).toInt(_rxPoses + 1);
+        const QString srvUrl = obj.value(QStringLiteral("live_url")).toString().trimmed();
+        if (!srvUrl.isEmpty()) {
+            _liveUrl = srvUrl;
+        } else {
+            _liveUrl = _normalizedBaseUrl() + QStringLiteral("/live/") + _sessionId;
+        }
         _lastConfirmTimer.restart();
         _setLinkState(QStringLiteral("connected"), true,
                       QStringLiteral("Assistant LIVE · %1 (rx %2)").arg(_sessionId).arg(_rxPoses));

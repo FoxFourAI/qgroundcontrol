@@ -14,6 +14,7 @@ class AssistantLinkController : public QObject
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY stateChanged)
     Q_PROPERTY(QString serverUrl READ serverUrl WRITE setServerUrl NOTIFY configChanged)
     Q_PROPERTY(QString sessionId READ sessionId WRITE setSessionId NOTIFY configChanged)
+    Q_PROPERTY(QString liveUrl READ liveUrl NOTIFY stateChanged)
     Q_PROPERTY(QString state READ state NOTIFY stateChanged)
     Q_PROPERTY(bool confirmed READ confirmed NOTIFY stateChanged)
     Q_PROPERTY(int rxPoses READ rxPoses NOTIFY stateChanged)
@@ -31,6 +32,7 @@ public:
 
     QString sessionId() const { return _sessionId; }
     void setSessionId(const QString& id);
+    QString liveUrl() const { return _liveUrl; }
 
     // "off" | "connecting" | "connected" | "rejected" | "error"
     QString state() const { return _state; }
@@ -39,6 +41,8 @@ public:
     QString statusText() const { return _statusText; }
 
     Q_INVOKABLE void toggle();
+    Q_INVOKABLE void openLiveUrl();
+    Q_INVOKABLE void copyLiveUrl();
     Q_INVOKABLE void forwardSnapshot(const QString& filename, const QByteArray& jpegBytes, const QJsonObject& meta);
 
 signals:
@@ -66,6 +70,7 @@ private:
     int _rxPoses = 0;
     QString _serverUrl;
     QString _sessionId;
+    QString _liveUrl;
     QString _state = QStringLiteral("off");
     QString _statusText = QStringLiteral("Assistant OFF");
 };
