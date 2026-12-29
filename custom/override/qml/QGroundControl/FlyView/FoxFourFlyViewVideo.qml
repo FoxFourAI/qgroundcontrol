@@ -419,9 +419,9 @@ Item {
         id: assistantActionButton
         visible: pipState.state === pipState.fullState && _assistantCtrl
         z: 26
-        anchors.verticalCenter: snapshotActionButton.verticalCenter
-        anchors.right: snapshotActionButton.left
-        anchors.rightMargin: 8
+        anchors.top: snapshotActionButton.bottom
+        anchors.topMargin: 6
+        anchors.right: snapshotActionButton.right
         radius: 6
         color: (_assistantCtrl && _assistantCtrl.confirmed)
                    ? Qt.rgba(0.06, 0.24, 0.14, 0.88)
