@@ -168,9 +168,6 @@ void FoxFourCameraControl::_updateZoomEnable()
 
 //-----------------------------------------------------------------------------
 // handler for video switch responce
-void _videoSwitchHandler(void* /*resultHandlerData*/, int /*compId*/, const mavlink_command_ack_t& /*ack*/,
-                         VehicleTypes::MavCmdResultFailureCode_t /*failureCode*/)
-{}
 
 // handler for camera switch responce
 void _streamSwitchHandler(void* resultHandlerData,[[maybe_unused]] int compId, const mavlink_command_ack_t& ack,
@@ -179,13 +176,13 @@ void _streamSwitchHandler(void* resultHandlerData,[[maybe_unused]] int compId, c
         qCDebug(FoxFourCameraControlLog) << "error occured while switching cameras!";
     }
     auto ctrl = reinterpret_cast<FoxFourCameraControl*>(resultHandlerData);
-    qCDebug(FoxFourCameraControlLog) << "stream swiched successfully";
     ctrl->_requestStreamInfo(0);
-    ctrl->_streamIndex += 1;
-    if (ctrl->_streamIndex > 2 ) {
-        ctrl->_streamIndex = 1;
-    }
+    ctrl->_streamID = ctrl->_pendingStreamID;
+    ctrl->_cameraID = ctrl->_pendingCameraID;
+    qCDebug(FoxFourCameraControlLog) << "stream swiched successfully to camera: " << ctrl->_cameraID << ", stream: " << ctrl->_streamID;
     emit ctrl->streamSwitched();
+    //requesting camera calibration
+    ctrl->_vehicle->sendCommand(ctrl->_compID, MAV_CMD_REQUEST_MESSAGE, false, MAVLINK_MSG_ID_F4_CAM_CALIBR);
 }
 
 //-----------------------------------------------------------------------------
@@ -200,24 +197,9 @@ bool FoxFourCameraControl::toggleVideoRecording()
     }
 }
 
-//-----------------------------------------------------------------------------
-void FoxFourCameraControl::setCameraIndex([[maybe_unused]]int index) {
-    //TODO switch between camera indexes
-    // Vehicle::MavCmdAckHandlerInfo_t handler;
-    // handler.resultHandler = _cameraSwitchHandler;
-    // handler.resultHandlerData = this;
-    // _vehicle->sendMavCommandWithHandler(&handler, _compID, MAV_CMD_VIDEO_START_STREAMING, index);
-}
-
-//-----------------------------------------------------------------------------
-void FoxFourCameraControl::setStreamIndex(int index) {
-    Vehicle::MavCmdAckHandlerInfo_t handler;
-    handler.resultHandler = _streamSwitchHandler;
-    handler.resultHandlerData = this;
-    _vehicle->sendMavCommandWithHandler(&handler, _compID, MAV_CMD_VIDEO_START_STREAMING, index);
-}
-
 void FoxFourCameraControl::switchStream(int cameraId, int streamId) {
+    _pendingStreamID = streamId;
+    _pendingCameraID = cameraId;
     Vehicle::MavCmdAckHandlerInfo_t handler;
     handler.resultHandler = _streamSwitchHandler;
     handler.resultHandlerData = this;
@@ -334,7 +316,11 @@ void FoxFourCameraControl::setZoomLevel(qreal level)
     Vehicle::MavCmdAckHandlerInfo_t* hndl = new Vehicle::MavCmdAckHandlerInfo_t;
     hndl->resultHandlerData = this;
     hndl->resultHandler = [](void* resultHandlerData, int /*compId*/, const mavlink_command_ack_t& /*ack*/,
-                             Vehicle::MavCmdResultFailureCode_t /*failureCode*/) {
+                             Vehicle::MavCmdResultFailureCode_t failureCode) {
+        if (failureCode != Vehicle::MavCmdResultCommandResultOnly) {
+            return;
+        }
+
         auto camControl = reinterpret_cast<FoxFourCameraControl*>(resultHandlerData);
         if (camControl->_pendingZoom < 0) {
             return;
@@ -382,9 +368,4 @@ void FoxFourCameraControl::handleCameraCaptureStatus(
 {
     // For now camera capture status sends zeros, so do not handle them.
     //  VehicleCameraControl::handleCameraCaptureStatus(cameraCaptureStatus);
-}
-
-int FoxFourCameraControl::streamIndex() const
-{
-    return _streamIndex;
 }

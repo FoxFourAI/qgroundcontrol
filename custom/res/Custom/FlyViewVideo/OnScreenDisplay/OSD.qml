@@ -84,7 +84,12 @@ Item {
     Item {
         id:frontOSD
         anchors.fill: parent
-        visible: (_camera.streamIndex  < 2) || !_cameraManager.hasRealCameras
+        visible: {
+            if (!_cameraManager.hasRealCameras) {
+                return fasle;
+            }
+            return _camera.streamID  === 1
+        }
 
         OSDRoll{
             id: roll

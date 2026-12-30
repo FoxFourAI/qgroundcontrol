@@ -12,8 +12,8 @@ class FoxFourCameraControl : public VehicleCameraControl
     Q_PROPERTY(Fact* minZoomLevel READ minZoomLevel NOTIFY minZoomLevelChanged)
     Q_PROPERTY(Fact* maxZoomLevel READ maxZoomLevel NOTIFY maxZoomLevelChanged)
     Q_PROPERTY(Fact* bitrate READ bitrate NOTIFY bitrateChanged)
-    Q_PROPERTY(int cameraIndex READ cameraIndex NOTIFY cameraSwitched)
-    Q_PROPERTY(int streamIndex READ streamIndex NOTIFY streamSwitched)
+    Q_PROPERTY(int cameraID READ cameraID NOTIFY streamSwitched)
+    Q_PROPERTY(int streamID READ streamID NOTIFY streamSwitched)
 public:
     FoxFourCameraControl(const mavlink_camera_information_t* info, Vehicle* vehicle, int compID,
                          QObject* parent = nullptr);
@@ -23,8 +23,6 @@ public:
     Q_INVOKABLE bool stopVideoRecording() override;
     Q_INVOKABLE void startTracking(QRectF rec, bool zoom);
     Q_INVOKABLE void stopTracking() override;
-    Q_INVOKABLE void setCameraIndex(int index);
-    Q_INVOKABLE void setStreamIndex(int index);
     Q_INVOKABLE void switchStream(int cameraId, int streamId);
     // Q_INVOKABLE virtual void zoom                   (QRectF rec);
     Q_INVOKABLE void zoomToRegion(QRectF rec);
@@ -40,18 +38,16 @@ public:
 
     Fact* bitrate() { return _bitrateFact; }
 
-    [[nodiscard]] int cameraIndex() const { return _cameraIndex; }
+    [[nodiscard]] int cameraID() const { return _cameraID; }
+    [[nodiscard]] int streamID() const { return _streamID; }
 
     bool toggleVideoRecording() override;
-    int streamIndex() const;
-
 signals:
     void zoomEnabledChanged();
     void minZoomLevelChanged();
     void maxZoomLevelChanged();
     void bitrateChanged();
     void storageCapacityChanged(uint32_t total, uint32_t free);
-    void cameraSwitched();
     void streamSwitched();
 
 public slots:
@@ -72,9 +68,10 @@ protected:
 
 protected:
     friend void _streamSwitchHandler(void *resultHandlerData, int compId, const mavlink_command_ack_t &ack, Vehicle::MavCmdResultFailureCode_t failureCode);
-    friend void _videoSwitchHandler(void *resultHandlerData, int compId, const mavlink_command_ack_t &ack, Vehicle::MavCmdResultFailureCode_t failureCode);
-    int         _cameraIndex = 1;
-    int         _streamIndex = 1;
+    int         _cameraID = 1;
+    int         _pendingCameraID = 1;
+    int         _streamID = 1;
+    int         _pendingStreamID = 1;
     double    _pendingZoom = -1;
     const int _defaultMaxZoom = 16;
     const int _defaultMinZoom = 1;
